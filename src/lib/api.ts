@@ -406,10 +406,45 @@ export async function fetchComprehensivePsychologyData(targetDate?: string): Pro
 
 // 레거시 함수들 유지
 
-export async function fetchStockPrice(
+export interface AssetPriceQuote {
+  price: number;
+  requestedDate: string;
+  effectiveDate: string;
+  market: AssetPriceLookupMarket;
+  symbol: string;
+  currency: string;
+  provider: string;
+}
+
+const readAssetPricePayload = async (response: Response): Promise<unknown> => {
+  const text = await response.text();
+  if (!text.trim()) return null;
+
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+};
+
+const getAssetPriceErrorMessage = (payload: unknown, status: number) => {
+  if (typeof payload === 'object' && payload !== null && 'error' in payload) {
+    const message = (payload as { error?: unknown }).error;
+    if (typeof message === 'string' && message.trim()) return message;
+  }
+
+  if (typeof payload === 'string') {
+    const message = payload.trim();
+    if (message && !message.startsWith('<')) return message.slice(0, 200);
+  }
+
+  return `가격 조회 실패: ${status}`;
+};
+
+export async function fetchAssetPriceQuote(
   symbol: string,
   options: { date?: string; market?: AssetPriceLookupMarket } = {}
-): Promise<number> {
+): Promise<AssetPriceQuote> {
   const url = new URL('/api/asset-price', window.location.origin);
   url.searchParams.set('symbol', symbol);
 
@@ -422,25 +457,29 @@ export async function fetchStockPrice(
   }
 
   const response = await fetch(url.toString());
+  const payload = await readAssetPricePayload(response);
   if (!response.ok) {
-    let errorMessage = `가격 조회 실패: ${response.status}`;
-    try {
-      const body = await response.json() as { error?: string };
-      if (body.error) {
-        errorMessage = body.error;
-      }
-    } catch {
-      // ignore non-json error payloads
-    }
-    throw new Error(errorMessage);
+    throw new Error(getAssetPriceErrorMessage(payload, response.status));
   }
 
-  const payload = await response.json() as { price?: number };
-  if (!Number.isFinite(payload.price)) {
+  if (typeof payload !== 'object' || payload === null) {
     throw new Error('가격 응답 형식이 올바르지 않습니다.');
   }
 
-  return payload.price as number;
+  const quote = payload as Partial<AssetPriceQuote>;
+  if (!Number.isFinite(quote.price)) {
+    throw new Error('가격 응답 형식이 올바르지 않습니다.');
+  }
+
+  return quote as AssetPriceQuote;
+}
+
+export async function fetchStockPrice(
+  symbol: string,
+  options: { date?: string; market?: AssetPriceLookupMarket } = {}
+): Promise<number> {
+  const quote = await fetchAssetPriceQuote(symbol, options);
+  return quote.price;
 }
 
 export async function fetchExchangeRate(): Promise<number> {

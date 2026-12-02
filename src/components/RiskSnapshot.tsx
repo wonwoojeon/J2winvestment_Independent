@@ -29,7 +29,7 @@ export const RiskSnapshot: React.FC<RiskSnapshotProps> = ({ journal, exchangeRat
 
   if (!journal) {
     return (
-      <Card className="bg-slate-900 border-slate-800 shadow-xl">
+      <Card className="terminal-panel">
         <CardHeader>
           <CardTitle className="text-slate-100 flex items-center gap-2">
             <Layers className="h-5 w-5 text-blue-500" />
@@ -82,7 +82,7 @@ export const RiskSnapshot: React.FC<RiskSnapshotProps> = ({ journal, exchangeRat
   const isMacroDataMissing = !dxyValue || !us10yValue;
 
   return (
-    <Card className="bg-slate-900 border-slate-800 shadow-xl">
+    <Card className="terminal-panel">
       <CardHeader className="border-b border-slate-800/50 px-5 py-4 space-y-0">
         <div className="flex items-center justify-between gap-3 min-h-[44px]">
           <CardTitle className="text-slate-100 flex items-center gap-2 leading-tight">

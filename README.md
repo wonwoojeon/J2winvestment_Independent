@@ -1,82 +1,59 @@
-# Shadcn-UI Template Usage Instructions
+# J2W Investment
 
-## technology stack
+빛의경제 투자 매매일지. 자산, 매매 기록, 시장 심리, 실행 복기를 관리하는 React 기반 비공개 투자 터미널입니다.
 
-This project is built with:
+## 주요 기능
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+- 사용자별 일지 작성·수정·삭제와 공개 일지 검색
+- 미국 주식·한국 주식·암호화폐의 일지 날짜 기준 가격 자동 조회
+- 휴장일에는 직전 거래일 가격과 실제 기준 날짜 표시
+- 계정의 기존 일지에서 최신 포트폴리오와 종목별 수량 자동 상속
+- 자산 합계 자동 계산, 시장 심리 지표, 체크리스트, 시나리오 추적
+- 반응형 터미널 UI와 모바일 저장 영역
+- 시장분석·차트의 지연 로딩과 공통 라이브러리 번들 분리
 
-All shadcn/ui components have been downloaded under `@/components/ui`.
+## 기술 스택
 
-## File Structure
+- Vite, React, TypeScript
+- Tailwind CSS, shadcn/ui
+- Supabase Auth 및 데이터베이스
+- Vercel Serverless Functions
 
-- `index.html` - HTML entry point
-- `vite.config.ts` - Vite configuration file
-- `tailwind.config.js` - Tailwind CSS configuration file
-- `package.json` - NPM dependencies and scripts
-- `src/app.tsx` - Root component of the project
-- `src/main.tsx` - Project entry point
-- `src/index.css` - Existing CSS configuration
-- `src/pages/Index.tsx` - Home page logic
+## 실행
 
-## Components
-
-- All shadcn/ui components are pre-downloaded and available at `@/components/ui`
-
-## Styling
-
-- Add global styles to `src/index.css` or create new CSS files as needed
-- Use Tailwind classes for styling components
-
-## Development
-
-- Import components from `@/components/ui` in your React components
-- Customize the UI by modifying the Tailwind configuration
-
-## Note
-
-- The `@/` path alias points to the `src/` directory
-- In your typescript code, don't re-export types that you're already importing
-
-# Commands
-
-**Install Dependencies**
-
-```shell
-pnpm i
+```bash
+npm install
+npm run dev
 ```
 
-**Add Dependencies**
+로컬 환경에는 `.env.local`에 다음 값이 필요합니다.
 
-```shell
-pnpm add some_new_dependency
+```text
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
+FRED_API_KEY=
 ```
 
-**Start Preview**
+운영 환경 변수는 Vercel 프로젝트에서 관리합니다. `.env` 파일은 커밋하지 않습니다.
 
-```shell
-pnpm run dev
-```
+## 검증
 
-**To build**
-
-```shell
-pnpm run build
-```
-
-**Visual Regression (Playwright)**
-
-```shell
-# local dev server 자동 실행
+```bash
+npm run build
+npx tsc -b
+node --test --experimental-strip-types tests/api/*.test.ts
+npx playwright install chromium
 npm run test:visual
-
-# 스냅샷 갱신
-npm run test:visual:update
-
-# 배포 URL 기준 실행
-PLAYWRIGHT_BASE_URL=https://j2winvestment.com npm run test:visual
 ```
+
+브라우저 테스트는 인증·일지·시세 응답을 격리된 테스트 데이터로 대체하며 실제 계정 데이터를 변경하지 않습니다.
+
+## 시세 API
+
+`GET /api/asset-price?symbol=AAPL&market=us&date=2026-11-27`
+
+- `market`: `us`, `kr`, `crypto`
+- 한국 주식 6자리 코드는 KOSPI를 우선 조회하고 결과가 없으면 KOSDAQ을 시도합니다.
+- `BTC`와 `BTC-USD`를 모두 지원합니다.
+- 응답의 `effectiveDate`가 `requestedDate`와 다르면 직전 거래일 가격입니다.
+- 가격은 Yahoo Finance 차트 응답의 원시 일별 종가이며, 제공처 상태에 따라 지연되거나 실패할 수 있습니다.

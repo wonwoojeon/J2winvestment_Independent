@@ -343,7 +343,7 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
 
   if (loading) {
     return (
-      <Card className="bg-slate-900 border-slate-800 shadow-xl">
+      <Card className="terminal-panel">
         <CardContent className="p-6">
           <div className="flex flex-col items-center justify-center h-64 gap-4">
             <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
@@ -356,7 +356,7 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
 
   if (rawData.length === 0) {
     return (
-      <Card className="bg-slate-900 border-slate-800 shadow-xl">
+      <Card className="terminal-panel">
         <CardHeader>
           <CardTitle className="text-slate-100 flex items-center gap-2">
             <Activity className="h-5 w-5 text-blue-500" />
@@ -383,7 +383,7 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
   const assetLineName = showSP500 || showPercentageOnly ? '내 수익률' : '총 자산';
 
   return (
-    <Card className="bg-slate-900 border-slate-800 shadow-xl">
+    <Card className="terminal-panel">
       <CardHeader className="pb-4 border-b border-slate-800/50 bg-slate-900/50">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>

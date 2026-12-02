@@ -13,3 +13,11 @@ dist/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local runtime and verification artifacts
+.vercel
+.env*
+*.tsbuildinfo
+.tmp-*
+test-results/
+playwright-report/

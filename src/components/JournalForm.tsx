@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,18 +33,28 @@ import { fetchComprehensivePsychologyData, getAccurateExchangeRate } from '@/lib
 import { supabase } from '@/lib/supabase';
 import { buildMemoEntries, normalizeMemoEntries } from '@/utils/memo';
 import { formatZeroableNumberInput, journalFormTone, parseNumberInputValue } from '@/lib/journalFormFields';
+import { buildAssetQuantityMemory, getInheritedPortfolio } from '@/lib/assetQuantityMemory';
 
 interface JournalFormProps {
-  onSubmit: (journal: InvestmentJournal) => void;
+  onSubmit: (journal: InvestmentJournal) => void | Promise<void>;
   initialData?: InvestmentJournal | null;
+  journalHistory?: InvestmentJournal[];
   onCancel: () => void;
 }
 
-export const JournalForm: React.FC<JournalFormProps> = ({ onSubmit, initialData, onCancel }) => {
+export const JournalForm: React.FC<JournalFormProps> = ({
+  onSubmit,
+  initialData,
+  journalHistory = [],
+  onCancel,
+}) => {
   const initialMemoEntries = normalizeMemoEntries(initialData?.memo);
+  const inheritedPortfolio = useMemo(() => getInheritedPortfolio(journalHistory), [journalHistory]);
+  const quantityMemory = useMemo(() => buildAssetQuantityMemory(journalHistory), [journalHistory]);
   const [memoText, setMemoText] = useState(initialMemoEntries[0]?.text ?? '');
   const [isImportantMemo, setIsImportantMemo] = useState(initialMemoEntries[0]?.isImportant ?? false);
   const [importantTag, setImportantTag] = useState(initialMemoEntries[0]?.importantTag ?? '');
+  const [saving, setSaving] = useState(false);
 
   const [formData, setFormData] = useState<InvestmentJournal>({
     id: initialData?.id || '',
@@ -52,12 +62,12 @@ export const JournalForm: React.FC<JournalFormProps> = ({ onSubmit, initialData,
     totalAssets: initialData?.totalAssets || 0,
     evaluation: initialData?.evaluation || 0,
     exchangeRate: initialData?.exchangeRate ?? 1300,
-    foreignStocks: initialData?.foreignStocks || [],
-    domesticStocks: initialData?.domesticStocks || [],
-    cash: initialData?.cash || { krw: 0, usd: 0 },
-    cryptocurrency: initialData?.cryptocurrency || [],
+    foreignStocks: initialData?.foreignStocks || inheritedPortfolio.foreignStocks,
+    domesticStocks: initialData?.domesticStocks || inheritedPortfolio.domesticStocks,
+    cash: initialData?.cash || inheritedPortfolio.cash,
+    cryptocurrency: initialData?.cryptocurrency || inheritedPortfolio.cryptocurrency,
     trades: initialData?.trades || '',
-    psychologyCheck: initialData?.psychologyCheck || { 
+    psychologyCheck: initialData?.psychologyCheck || {
       fearGreedIndex: 50,
       confidenceLevel: '',
       m2MoneySupply: '',
@@ -119,7 +129,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({ onSubmit, initialData,
             
             // 최근 일지의 체크리스트가 있으면 그것을 사용하되, checked 상태만 false로 초기화
             if (latest.bull_market_checklist && latest.bull_market_checklist.length > 0) {
-              const inheritedBullList = latest.bull_market_checklist.map((item: any) => ({
+              const inheritedBullList = latest.bull_market_checklist.map((item: ChecklistItem) => ({
                 ...item,
                 checked: false // 체크 해제
               }));
@@ -134,7 +144,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({ onSubmit, initialData,
             }
 
             if (latest.bear_market_checklist && latest.bear_market_checklist.length > 0) {
-              const inheritedBearList = latest.bear_market_checklist.map((item: any) => ({
+              const inheritedBearList = latest.bear_market_checklist.map((item: ChecklistItem) => ({
                 ...item,
                 checked: false // 체크 해제
               }));
@@ -158,53 +168,8 @@ export const JournalForm: React.FC<JournalFormProps> = ({ onSubmit, initialData,
       }
     };
 
-    initializeChecklists();
+    void initializeChecklists();
 
-    // 새 일지 작성 시 직전 일지의 자산 포트폴리오를 불러오되, 가격은 초기화합니다.
-    const initializeAssets = async () => {
-      // 수정 모드에서는 자산을 그대로 유지
-      if (initialData) return;
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          // 가장 최근 일지의 자산 정보 조회
-          const { data: latest } = await supabase
-            .from('investment_journals')
-            .select('foreign_stocks, domestic_stocks, cryptocurrency, cash')
-            .eq('user_id', user.id)
-            .order('date', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-          if (latest) {
-            const mapStocks = (stocks: any[] | null | undefined) => {
-              return Array.isArray(stocks) ? stocks.map((stock: any) => ({
-                // 새로운 ID를 부여하여 리액트 키 충돌 방지
-                id: Date.now().toString(36) + Math.random().toString(36).substr(2),
-                symbol: stock.symbol || '',
-                quantity: stock.quantity || 0,
-                // 가격을 0으로 두면 AssetInput에서 빈 문자열로 표시됩니다.
-                price: 0,
-              })) : [];
-            };
-            const foreign = mapStocks((latest as any).foreign_stocks);
-            const domestic = mapStocks((latest as any).domestic_stocks);
-            const crypto = mapStocks((latest as any).cryptocurrency);
-            const cash = (latest as any).cash || { krw: 0, usd: 0 };
-            setFormData(prev => ({
-              ...prev,
-              foreignStocks: foreign,
-              domesticStocks: domestic,
-              cryptocurrency: crypto,
-              cash,
-            }));
-          }
-        }
-      } catch (error) {
-        console.error('❌ 최근 자산 포트폴리오 로드 실패:', error);
-      }
-    };
-    initializeAssets();
-    
     // 초기 로드 시 환율 가져오기
     if (!initialData?.exchangeRate) {
       fetchExchangeRate();
@@ -347,8 +312,19 @@ export const JournalForm: React.FC<JournalFormProps> = ({ onSubmit, initialData,
     }));
   }, [formData.foreignStocks, formData.domesticStocks, formData.cryptocurrency, formData.cash, exchangeRate]);
 
-  const handleSubmit = () => {
-    onSubmit(formData);
+  useEffect(() => {
+    calculateTotalAssets();
+  }, [calculateTotalAssets]);
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    try {
+      await onSubmit(formData);
+    } finally {
+      setSaving(false);
+    }
   };
 
   // 체크리스트 항목 추가/삭제/수정 함수들
@@ -385,39 +361,42 @@ export const JournalForm: React.FC<JournalFormProps> = ({ onSubmit, initialData,
     }));
   };
 
-  const handleAssetChange = useCallback((type: 'foreignStocks' | 'domesticStocks' | 'cryptocurrency', stocks: any[]) => {
+  const handleAssetChange = useCallback((type: 'foreignStocks' | 'domesticStocks' | 'cryptocurrency', stocks: InvestmentJournal['foreignStocks']) => {
     setFormData(prev => ({ ...prev, [type]: stocks }));
   }, []);
 
-  const formatNumber = (num: number) => num.toLocaleString();
+  const formatNumber = (num: number) => new Intl.NumberFormat('ko-KR').format(num);
 
   return (
-    <div className={journalFormTone.pageShell}>
-      <div className="max-w-5xl mx-auto p-4 sm:p-6">
-        {/* 헤더 */}
-        <div className={["flex items-center justify-between mb-8 sticky top-0 z-10 py-4", journalFormTone.stickyHeader].join(" ")}>
-          <div className="flex items-center gap-4">
-            <Button 
-              type="button" 
-              variant="ghost" 
-              size="sm" 
-              onClick={onCancel} 
-              className="text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800"
+    <form onSubmit={(event) => void handleSubmit(event)} className={journalFormTone.pageShell}>
+      <div className="max-w-6xl mx-auto p-3 sm:p-6">
+        <div className={["flex items-center justify-between gap-3 mb-6 sticky top-0 z-20 py-3", journalFormTone.stickyHeader].join(" ")}>
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onCancel}
+              aria-label="일지 목록으로 돌아가기"
+              className="min-h-11 text-stone-400 hover:bg-stone-900 hover:text-stone-100"
             >
-              <ArrowLeft className="h-5 w-5 mr-2" />
+              <ArrowLeft className="h-5 w-5 sm:mr-2" aria-hidden="true" />
               <span className="hidden sm:inline">돌아가기</span>
             </Button>
-            <h1 className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-              {initialData ? '투자일지 수정' : '새 투자일지 작성'}
-            </h1>
+            <div className="min-w-0">
+              <div className="terminal-kicker">JOURNAL / {initialData ? 'EDIT' : 'NEW ENTRY'}</div>
+              <h1 className="truncate text-lg font-semibold text-stone-100 sm:text-2xl">
+                {initialData ? '투자일지 수정' : '새 투자일지 작성'}
+              </h1>
+            </div>
           </div>
-          <Button 
-            type="button" 
-            onClick={handleSubmit} 
-            className="bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-900/20"
+          <Button
+            type="submit"
+            disabled={saving}
+            className="min-h-11 shrink-0 rounded-md bg-amber-400 px-4 font-semibold text-stone-950 hover:bg-amber-300"
           >
-            <Save className="h-4 w-4 mr-2" />
-            저장하기
+            {saving ? <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
+            <span className="ml-2">{saving ? '저장 중…' : '저장하기'}</span>
           </Button>
         </div>
 
@@ -484,47 +463,56 @@ export const JournalForm: React.FC<JournalFormProps> = ({ onSubmit, initialData,
 
           {/* 2. 자산 포트폴리오 섹션 */}
           <section className="space-y-4">
-            <h2 className={["text-lg font-semibold flex items-center gap-2", journalFormTone.sectionTitle].join(" ")}>
-              <DollarSign className="h-5 w-5 text-emerald-500" />
-              자산 포트폴리오
-            </h2>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div>
+              <h2 className={["text-lg font-semibold flex items-center gap-2", journalFormTone.sectionTitle].join(" ")}>
+                <DollarSign className="h-5 w-5 text-amber-400" aria-hidden="true" />
+                자산 포트폴리오
+              </h2>
+              <p className="mt-1 text-sm text-stone-400">최근 일지의 수량을 계정별로 불러오고, 선택한 날짜의 가격을 자동 입력합니다.</p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
               <div className={journalFormTone.subPanel}>
                 <AssetInput
-                  title="🇺🇸 해외주식 (USD)"
+                  title="US / 해외주식 (USD)"
                   stocks={formData.foreignStocks}
                   onStocksChange={(stocks) => handleAssetChange('foreignStocks', stocks)}
                   placeholder="티커 (예: TSLA)"
                   currency=" USD"
                   market="us"
                   journalDate={formData.date}
+                  autoFetchPrices={!initialData}
+                  rememberedQuantities={quantityMemory.us}
                 />
               </div>
               <div className={journalFormTone.subPanel}>
                 <AssetInput
-                  title="🇰🇷 국내주식 (KRW)"
+                  title="KR / 국내주식 (KRW)"
                   stocks={formData.domesticStocks}
                   onStocksChange={(stocks) => handleAssetChange('domesticStocks', stocks)}
-                  placeholder="종목코드/종목명 (예: 005930)"
+                  placeholder="종목코드 (예: 005930)"
                   currency=" 원"
                   market="kr"
                   journalDate={formData.date}
+                  autoFetchPrices={!initialData}
+                  rememberedQuantities={quantityMemory.kr}
                 />
               </div>
               <div className={journalFormTone.subPanel}>
                 <AssetInput
-                  title="🪙 암호화폐 (USD)"
+                  title="CRYPTO / 암호화폐 (USD)"
                   stocks={formData.cryptocurrency}
                   onStocksChange={(stocks) => handleAssetChange('cryptocurrency', stocks)}
                   placeholder="티커 (예: BTC)"
                   currency=" USD"
                   market="crypto"
                   journalDate={formData.date}
+                  autoFetchPrices={!initialData}
+                  rememberedQuantities={quantityMemory.crypto}
                 />
               </div>
               <Card className={journalFormTone.panel}>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base font-medium text-slate-900 dark:text-slate-100">💰 현금 보유액</CardTitle>
+                  <CardTitle className="text-base font-medium text-stone-100">CASH / 현금 보유액</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
@@ -567,11 +555,11 @@ export const JournalForm: React.FC<JournalFormProps> = ({ onSubmit, initialData,
               </h2>
               <Button
                 type="button"
-                onClick={fetchPsychologyIndicators}
+                onClick={() => void fetchPsychologyIndicators()}
                 disabled={psychologyLoading}
                 variant="outline"
                 size="sm"
-                className="border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
+                className="min-h-11 rounded-md border-stone-700 text-stone-300 hover:bg-stone-800 hover:text-amber-300"
               >
                 {psychologyLoading ? <RefreshCw className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
                 지표 업데이트
@@ -973,7 +961,16 @@ export const JournalForm: React.FC<JournalFormProps> = ({ onSubmit, initialData,
           </Card>
         </div>
       </div>
-    </div>
+      <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-lg border border-stone-700 bg-stone-950/95 p-3 shadow-2xl sm:hidden">
+        <div className="min-w-0">
+          <div className="terminal-kicker">TOTAL ASSETS</div>
+          <div className="terminal-number truncate text-sm text-stone-100">{formatNumber(formData.totalAssets)}원</div>
+        </div>
+        <Button type="submit" disabled={saving} className="min-h-11 shrink-0 rounded-md bg-amber-400 font-semibold text-stone-950 hover:bg-amber-300">
+          {saving ? '저장 중…' : '일지 저장'}
+        </Button>
+      </div>
+    </form>
   );
 };
 

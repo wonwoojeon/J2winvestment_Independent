@@ -161,9 +161,6 @@ importers:
       recharts:
         specifier: ^2.15.4
         version: 2.15.4(react-dom@19.2.0)(react@19.2.0)
-      scroll-area:
-        specifier: link:@/components/ui/scroll-area
-        version: link:@/components/ui/scroll-area
       sonner:
         specifier: ^1.5.0
         version: 1.7.4(react-dom@19.2.0)(react@19.2.0)

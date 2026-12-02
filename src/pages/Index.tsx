@@ -1,43 +1,41 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import JournalForm from '../components/JournalForm';
 import { JournalDetail } from '../components/JournalDetail';
+import { JournalList } from '../components/JournalList';
 import { UserProfile } from '../components/UserProfile';
 import { PublicJournalSearch } from '../components/PublicJournalSearch';
 import { PublicJournalDetail } from '../components/PublicJournalDetail';
-import { UserAssetChart } from '../components/UserAssetChart';
-import AssetChangeChart from '../components/AssetChangeChart';
 import { MemoList } from '../components/MemoList';
-import { RiskSnapshot } from '../components/RiskSnapshot';
-import { ScenarioTracker } from '../components/ScenarioTracker';
 import { DashboardTodoList } from '@/components/DashboardTodoList';
+
+const AssetChangeChart = lazy(() => import('../components/AssetChangeChart'));
+const UserAssetChart = lazy(() => import('../components/UserAssetChart').then((module) => ({ default: module.UserAssetChart })));
+const RiskSnapshot = lazy(() => import('../components/RiskSnapshot').then((module) => ({ default: module.RiskSnapshot })));
+const ScenarioTracker = lazy(() => import('../components/ScenarioTracker').then((module) => ({ default: module.ScenarioTracker })));
 import { AppTopStack } from '@/components/layout/AppTopStack';
-import { InvestmentJournal, PublicJournalSearchResult } from '../types/investment';
+import { InvestmentJournal, PublicJournalSearchResult, UserProfile as UserProfileData } from '../types/investment';
+import type { User } from '@supabase/supabase-js';
 import { getImportantMemoTag, getMemoText, hasImportantMemo, normalizeMemoEntries } from '@/utils/memo';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { callOpenAiProxy } from '@/lib/llm';
 import { getJournalExchangeRate } from '@/utils/exchangeRate';
-import { 
-  User, 
-  Settings, 
-  Search, 
-  LogOut, 
-  PlusCircle, 
-  TrendingUp, 
-  Calendar,
-  Eye,
-  Edit,
-  Trash2,
-  Brain,
+import {
+  Settings,
+  Search,
+  LogOut,
+  PlusCircle,
+  TrendingUp,
   Menu,
   X,
-  ChevronDown,
-  ChevronUp,
-  ChevronRight
+  Cross,
+  Activity,
+  Wallet,
+  Layers,
+  ShieldCheck,
 } from 'lucide-react';
 
 type DetailBackTarget = 'list' | 'userChart' | 'publicSearch';
@@ -47,37 +45,35 @@ type DetailHistoryState = {
   __j2wBackTarget?: DetailBackTarget;
 };
 
-// 통화 포맷팅
-const formatKoreanCurrency = (amount: number): string => {
-  if (amount === 0) return "0원";
-  const absAmount = Math.abs(amount);
-  const isNegative = amount < 0;
-  const eok = Math.floor(absAmount / 100000000);
-  const remainder1 = absAmount % 100000000;
-  const cheonman = Math.floor(remainder1 / 10000000);
-  const remainder2 = remainder1 % 10000000;
-  const man = Math.floor(remainder2 / 10000);
-  
-  let result = "";
-  if (eok > 0) {
-    result += `${eok}억`;
-    if (cheonman > 0) result += ` ${cheonman}천만`;
-  } else if (cheonman > 0) {
-    result += `${cheonman}천만`;
-    if (man > 0) result += ` ${man}만`;
-  } else if (man > 0) {
-    result += `${man}만`;
-  } else {
-    const roundedMan = Math.round(absAmount / 10000);
-    result += roundedMan > 0 ? `${roundedMan}만` : "1만";
-  }
-  result += "원";
-  return isNegative ? `-${result}` : result;
+type PublicUserProfile = {
+  user_id: string;
+  nickname: string;
+  bio: string;
+  avatar_url: string;
+  is_public: boolean;
+  hide_asset_amounts?: boolean;
+  latest_assets: number;
+  journal_count: number;
+  total_return: number;
 };
 
-const formatSimpleCurrency = (amount: number): string => {
-  return Math.round(amount).toLocaleString('ko-KR');
+// 통화 포맷팅
+const numberFormatter = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 0 });
+
+const formatKoreanCurrency = (amount: number): string => {
+  if (!Number.isFinite(amount) || amount === 0) return '0원';
+  const absolute = Math.abs(Math.round(amount));
+  const eok = Math.floor(absolute / 100_000_000);
+  const man = Math.floor((absolute % 100_000_000) / 10_000);
+  const remainder = absolute % 10_000;
+  const parts: string[] = [];
+  if (eok > 0) parts.push(`${numberFormatter.format(eok)}억`);
+  if (man > 0) parts.push(`${numberFormatter.format(man)}만`);
+  if (remainder > 0 || parts.length === 0) parts.push(numberFormatter.format(remainder));
+  return `${amount < 0 ? '-' : ''}${parts.join(' ')}원`;
 };
+
+const formatSimpleCurrency = (amount: number): string => numberFormatter.format(Math.round(amount));
 
 const buildStockLine = (
   label: string,
@@ -234,165 +230,44 @@ const BIBLE_VERSES = [
     "사랑하는 자여 네 영혼이 잘됨 같이 네가 범사에 잘되고 강건하기를 - 요한삼서 1:2"
 ];
 
-// 🙏 성경구절 티커 (대시보드용)
-const DashboardBibleVerseTicker: React.FC<{ className?: string; compact?: boolean }> = ({
-  className = '',
-  compact = false
-}) => {
-  const [shuffledVerses, setShuffledVerses] = useState<string[]>(BIBLE_VERSES);
-
-  useEffect(() => {
-    const shuffled = [...BIBLE_VERSES].sort(() => Math.random() - 0.5);
-    setShuffledVerses(shuffled);
-  }, []);
-
-  const tickerHeight = compact ? '3rem' : '4.25rem';
-  const tickerScale = compact ? 0.86 : 1;
-  const tickerGap = '2rem';
-  const textSize = 'clamp(0.98rem, 3vw, 1.2rem)';
-  const crossSize = 'clamp(1.1rem, 3.2vw, 1.35rem)';
-  const tickerShadow = compact
-    ? '0 0 18px rgba(56,189,248,0.18)'
-    : '0 0 32px rgba(56,189,248,0.28)';
+const DashboardBibleVerseTicker: React.FC<{ className?: string; compact?: boolean }> = ({ className = '' }) => {
+  const dayIndex = Math.floor(Date.now() / 86_400_000) % BIBLE_VERSES.length;
+  const verse = BIBLE_VERSES[dayIndex];
 
   return (
-    <div
-      data-testid="dashboard-verse-ticker"
-      className={`relative overflow-hidden transition-all duration-500 ease-out will-change-[height,transform] ${className}`}
-      style={{
-        height: tickerHeight,
-        boxShadow: tickerShadow,
-        transform: `translateZ(0) scale(${tickerScale})`,
-        transformOrigin: 'center top'
-      }}
-    >
-      <div className="absolute left-0 top-0 bottom-0 w-12 bg-gradient-to-r from-slate-950/90 to-transparent z-10" />
-      <div className="absolute right-0 top-0 bottom-0 w-12 bg-gradient-to-l from-slate-950/90 to-transparent z-10" />
-      
-      <div 
-        className="flex items-center h-full animate-scroll-continuous"
-        style={{
-          animation: 'scroll-continuous 180s linear infinite',
-          width: 'max-content',
-          whiteSpace: 'nowrap',
-          transform: 'translate3d(0,0,0)',
-          backfaceVisibility: 'hidden',
-          willChange: 'transform'
-        }}
-      >
-        {[...shuffledVerses, ...shuffledVerses].map((verse, index) => (
-          <div
-            key={index}
-            className="flex items-center transition-all duration-500 ease-out"
-            style={{ gap: tickerGap, paddingInline: '2rem' }}
-          >
-            <span
-              className="text-cyan-300 opacity-80 transition-all duration-500 ease-out"
-              style={{ fontSize: crossSize }}
-            >
-              ✝
-            </span>
-            <p
-              className="text-slate-200/90 font-medium tracking-wide transition-all duration-500 ease-out"
-              style={{ fontSize: textSize }}
-            >
-              {verse}
-            </p>
-          </div>
-        ))}
-      </div>
-      
-      <style jsx>{`
-        @keyframes scroll-continuous {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-        .animate-scroll-continuous {
-          animation: scroll-continuous 180s linear infinite;
-        }
-        .animate-scroll-continuous:hover {
-          animation-play-state: paused;
-        }
-      `}</style>
+    <div data-testid="dashboard-verse-ticker" className={`flex min-h-12 items-center gap-3 py-2 ${className}`}>
+      <Cross className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+      <span className="terminal-kicker hidden shrink-0 sm:inline">DAILY WORD</span>
+      <p className="line-clamp-2 text-xs leading-5 text-stone-300 sm:line-clamp-1 sm:text-sm">{verse}</p>
     </div>
   );
 };
 
-const BACKGROUND_VIDEO_URL = '/background.mp4';
+const BackgroundDecor: React.FC = () => <div className="terminal-backdrop" aria-hidden="true" />;
 
-const BackgroundDecor: React.FC = () => {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-
-  useEffect(() => {
-    if (!videoRef.current) return;
-    videoRef.current.playbackRate = 0.65;
-  }, []);
-
-  return (
-    <div className="fixed inset-0 -z-10 overflow-hidden">
-      <video
-        ref={videoRef}
-        className="absolute inset-0 h-full w-full object-cover opacity-55"
-        style={{ filter: 'saturate(1.3) hue-rotate(235deg) brightness(0.38) contrast(1.25)' }}
-        autoPlay
-        muted
-        loop
-        playsInline
-      >
-        <source src={BACKGROUND_VIDEO_URL} type="video/mp4" />
-      </video>
-      <div className="absolute inset-0 bg-slate-950/80" />
-      <div
-        className="absolute inset-0 opacity-80"
-        style={{
-          backgroundImage:
-            'radial-gradient(circle at 12% 18%, rgba(88,28,135,0.5), transparent 50%), radial-gradient(circle at 85% 12%, rgba(30,64,175,0.45), transparent 55%), radial-gradient(circle at 75% 85%, rgba(17,24,39,0.8), transparent 55%)'
-        }}
-      />
-      <div className="absolute -top-48 right-[-12%] h-[560px] w-[560px] rounded-full bg-purple-500/20 blur-[170px] mix-blend-screen" />
-      <div className="absolute bottom-[-25%] left-[-12%] h-[620px] w-[620px] rounded-full bg-indigo-700/20 blur-[190px] mix-blend-screen" />
-    </div>
-  );
+type PageShellProps = {
+  children: React.ReactNode;
+  header?: React.ReactNode;
+  contentTopClass?: string;
+  contentTopExtra?: number;
+  tickerCompact?: boolean;
+  hasHeader?: boolean;
+  headerHidden?: boolean;
+  tickerHidden?: boolean;
 };
 
-const PageShell: React.FC<{ children: React.ReactNode; header?: React.ReactNode; contentTopClass?: string; contentTopExtra?: number; tickerCompact?: boolean; hasHeader?: boolean; headerHidden?: boolean; tickerHidden?: boolean }> = ({
-  children,
-  header,
-  contentTopClass,
-  contentTopExtra = 0,
-  tickerCompact = false,
-  hasHeader = false,
-  headerHidden = false,
-  tickerHidden = false
-}) => {
-  const defaultPaddingTop = hasHeader ? 'var(--shell-top-with-header)' : 'var(--shell-top-without-header)';
-  const paddingTop = `calc(${defaultPaddingTop} + ${contentTopExtra}px)`;
-  return (
-    <div className="relative min-h-screen text-slate-100 font-sans selection:bg-cyan-400/30">
-      <BackgroundDecor />
-      <AppTopStack
-        header={header}
-        compact={tickerCompact}
-        headerHidden={headerHidden}
-        tickerHidden={tickerHidden}
-        ticker={(
-          <DashboardBibleVerseTicker
-            compact={tickerCompact}
-            className={`glass-panel rounded-full overflow-hidden bg-slate-950/60 ${
-              tickerCompact ? 'scale-[0.96]' : 'scale-[1.03]'
-            } transition-all duration-500 ease-out origin-top will-change-transform`}
-          />
-        )}
-      />
-      <div
-        className={`relative z-10 pb-20 ${contentTopClass || ''}`}
-        style={contentTopClass ? undefined : { paddingTop }}
-      >
-        {children}
-      </div>
-    </div>
-  );
-};
+const PageShell: React.FC<PageShellProps> = ({ children, header, tickerHidden = false }) => (
+  <div className="relative min-h-screen font-sans text-stone-100">
+    {header ? <a href="#main-content" className="fixed left-3 top-3 z-50 -translate-y-24 rounded-md bg-amber-400 px-4 py-2 font-semibold text-stone-950 transition-transform focus:translate-y-0">본문으로 건너뛰기</a> : null}
+    <BackgroundDecor />
+    <AppTopStack
+      header={header}
+      tickerHidden={tickerHidden}
+      ticker={<DashboardBibleVerseTicker />}
+    />
+    <div className="relative z-10 pb-20">{children}</div>
+  </div>
+);
 
 const INVESTOR_QUOTES = [
   { name: '워렌 버핏', quote: '규칙 1: 돈을 잃지 말라. 규칙 2: 규칙 1을 잊지 말라.' },
@@ -505,15 +380,13 @@ const deriveStance = (journal: InvestmentJournal | null, exchangeRate: number): 
 
 function Index() {
   const navigate = useNavigate();
-  const TICKER_COMPACT_ON_SCROLL_Y = 72;
-  const TICKER_EXPAND_ON_SCROLL_Y = 28;
-  const [user, setUser] = useState(null);
-  const [userProfile, setUserProfile] = useState(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentView, setCurrentView] = useState<'list' | 'form' | 'detail' | 'profile' | 'publicSearch' | 'publicDetail' | 'userChart' | 'memoList'>('list');
   const [selectedJournal, setSelectedJournal] = useState<InvestmentJournal | null>(null);
   const [publicJournalResult, setPublicJournalResult] = useState<PublicJournalSearchResult | null>(null);
-  const [selectedUserProfile, setSelectedUserProfile] = useState<any>(null);
+  const [selectedUserProfile, setSelectedUserProfile] = useState<PublicUserProfile | null>(null);
   const [journals, setJournals] = useState<InvestmentJournal[]>([]);
   const [exchangeRate] = useState(1300);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -523,9 +396,8 @@ function Index() {
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [reflectionText, setReflectionText] = useState<string>('');
   const [reflectionLoading, setReflectionLoading] = useState(false);
-  const [tickerCompact, setTickerCompact] = useState(false);
-  const [headerHidden, setHeaderHidden] = useState(false);
-  const lastScrollYRef = useRef(0);
+  const tickerCompact = false;
+  const headerHidden = false;
 
   const getDetailBackTarget = (): DetailBackTarget => {
     if (selectedUserProfile) return 'userChart';
@@ -583,38 +455,7 @@ function Index() {
   }, []);
 
   useEffect(() => {
-    const handleScroll = () => {
-      const current = window.scrollY;
-      // Hysteresis avoids compact/expand flicker around the threshold on mobile browsers.
-      setTickerCompact((prev) => (prev ? current > TICKER_EXPAND_ON_SCROLL_Y : current > TICKER_COMPACT_ON_SCROLL_Y));
-
-      if (currentView !== 'list' || mobileMenuOpen) {
-        setHeaderHidden(false);
-      } else {
-        const delta = current - lastScrollYRef.current;
-        if (current < 8) {
-          setHeaderHidden(false);
-        } else if (delta > 8) {
-          setHeaderHidden(true);
-        } else if (delta < -8) {
-          setHeaderHidden(false);
-        }
-      }
-
-      lastScrollYRef.current = current;
-    };
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, [mobileMenuOpen, currentView]);
-
-  useEffect(() => {
-    if (currentView !== 'list') {
-      setMobileMenuOpen(false);
-      setHeaderHidden(false);
-    }
+    if (currentView !== 'list') setMobileMenuOpen(false);
   }, [currentView]);
 
   useEffect(() => {
@@ -819,7 +660,6 @@ function Index() {
         exchange_rate: journal.exchangeRate ?? null,
         has_important_memo: hasImportantMemo(memoEntries),
         important_tag: getImportantMemoTag(memoEntries) || null,
-        is_public: false,
         updated_at: new Date().toISOString()
       };
 
@@ -827,12 +667,13 @@ function Index() {
         const { error } = await supabase
           .from('investment_journals')
           .update(journalData)
-          .eq('id', selectedJournal.id);
+          .eq('id', selectedJournal.id)
+          .eq('user_id', user.id);
         if (error) throw error;
       } else {
         const { error } = await supabase
           .from('investment_journals')
-          .insert(journalData);
+          .insert({ ...journalData, is_public: false });
         if (error) throw error;
       }
 
@@ -851,7 +692,7 @@ function Index() {
     setCurrentView('publicDetail');
   };
 
-  const handleUserChartView = (userProfile: any) => {
+  const handleUserChartView = (userProfile: PublicUserProfile) => {
     setSelectedUserProfile(userProfile);
     setCurrentView('userChart');
   };
@@ -870,11 +711,22 @@ function Index() {
     setPublicJournalResult(null);
   };
 
-  const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('ko-KR', { year: '2-digit', month: 'numeric', day: 'numeric', weekday: 'short' });
-  };
-
   const latestJournal = journals[0] || null;
+  const assetSnapshot = computeAssetSnapshot(latestJournal, exchangeRate);
+  const previousJournal = journals[1] || null;
+  const assetDelta = latestJournal && previousJournal
+    ? (latestJournal.totalAssets || 0) - (previousJournal.totalAssets || 0)
+    : 0;
+  const cashRatio = assetSnapshot.total > 0 ? (assetSnapshot.cash / assetSnapshot.total) * 100 : 0;
+  const holdingsCount = latestJournal
+    ? (latestJournal.foreignStocks?.length || 0) + (latestJournal.domesticStocks?.length || 0) + (latestJournal.cryptocurrency?.length || 0)
+    : 0;
+  const sessionDate = new Intl.DateTimeFormat('ko-KR', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    weekday: 'short',
+  }).format(new Date());
 
   useEffect(() => {
     const stance = deriveStance(latestJournal, exchangeRate);
@@ -1310,7 +1162,6 @@ function Index() {
           }}
           onEdit={() => setCurrentView('form')}
           onDelete={handleJournalDelete}
-          onMemoDelete={handleMemoDelete}
           exchangeRate={exchangeRate}
           hideAssetAmounts={isPublicDetail ? selectedUserProfile?.hide_asset_amounts : false}
         />
@@ -1321,26 +1172,36 @@ function Index() {
   if (!user) {
     return (
       <PageShell tickerCompact={tickerCompact}>
-        <div className="min-h-screen flex items-center justify-center px-4 py-12">
-          <div className="w-full max-w-md mx-auto text-center space-y-8 glass-panel px-8 py-10">
-            <div className="space-y-4">
-              <div className="inline-block p-4 rounded-full bg-blue-500/10 mb-4">
-                <TrendingUp className="w-12 h-12 text-blue-500" />
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-bold font-display bg-gradient-to-r from-cyan-200 via-blue-200 to-purple-200 bg-clip-text text-transparent">
-                빛의경제 투자 매매일지
-              </h1>
-              <p className="text-slate-200/70 text-lg">
-                성공적인 투자를 위한 체계적인 기록과 분석
-              </p>
+        <main className="mx-auto grid min-h-[calc(100dvh-49px)] w-full max-w-6xl items-center gap-10 px-5 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:px-8">
+          <section className="min-w-0">
+            <div className="terminal-kicker mb-5 flex items-center gap-2 text-amber-400">
+              <span className="h-2 w-2 rounded-full bg-amber-400" aria-hidden="true" />
+              SYSTEM ONLINE / SEOUL
             </div>
-            
-            <div className="space-y-4">
+            <h1 className="max-w-xl text-balance font-display text-4xl font-bold leading-tight text-stone-100 sm:text-5xl">
+              기록이 쌓이면<br />판단은 선명해집니다.
+            </h1>
+            <p className="mt-6 max-w-lg text-pretty text-base leading-7 text-stone-400 sm:text-lg">
+              자산과 매매, 시장 심리, 실행 복기를 하나의 비공개 투자 터미널에서 관리하세요.
+            </p>
+            <div className="mt-8 max-w-lg border-y border-stone-800 py-4 font-mono text-sm text-stone-400">
+              <span className="mr-3 text-amber-400">$</span>j2w journal --record --reflect
+            </div>
+          </section>
+
+          <section className="terminal-panel p-6 sm:p-8" aria-labelledby="login-title">
+            <div className="mb-8">
+              <div className="terminal-kicker">ACCESS / PRIVATE LEDGER</div>
+              <h2 id="login-title" className="mt-2 text-2xl font-semibold text-stone-100">빛의경제 투자 매매일지</h2>
+              <p className="mt-2 text-sm text-stone-400">Google 계정으로 안전하게 이어서 기록하세요.</p>
+            </div>
+            <div className="space-y-3">
               <button
-                onClick={signInWithGoogle}
-                className="w-full bg-slate-100/90 text-slate-900 hover:bg-white px-8 py-3.5 rounded-xl text-lg font-semibold transition-all flex items-center justify-center gap-3 shadow-lg shadow-slate-900/10"
+                type="button"
+                onClick={() => void signInWithGoogle()}
+                className="flex min-h-12 w-full items-center justify-center gap-3 rounded-md bg-amber-400 px-5 font-semibold text-stone-950 transition-colors hover:bg-amber-300"
               >
-                <svg className="w-5 h-5" viewBox="0 0 24 24">
+                <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                   <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                   <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
@@ -1348,28 +1209,28 @@ function Index() {
                 </svg>
                 Google로 시작하기
               </button>
-              
               <button
+                type="button"
                 onClick={handleGoToMarketAnalysis}
-                className="w-full bg-cyan-500/12 hover:bg-cyan-500/18 text-cyan-50 px-8 py-3.5 rounded-xl text-lg font-medium transition-all flex items-center justify-center gap-3 border border-cyan-400/20 backdrop-blur"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-stone-700 bg-stone-900 px-5 font-medium text-stone-200 transition-colors hover:border-amber-400/60 hover:text-amber-300"
               >
+                <Activity className="h-4 w-4" aria-hidden="true" />
                 오늘의 시장분석
               </button>
-
               <button
+                type="button"
                 onClick={handleGoToPublicSearch}
-                className="w-full bg-slate-950/60 hover:bg-slate-900/70 text-slate-200 px-8 py-3.5 rounded-xl text-lg font-medium transition-all flex items-center justify-center gap-3 border border-white/10 backdrop-blur"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md px-5 text-sm text-stone-400 transition-colors hover:bg-stone-900 hover:text-stone-100"
               >
-                <Search className="w-5 h-5" />
-                다른 사용자 일지 검색
+                <Search className="h-4 w-4" aria-hidden="true" />
+                공개 일지 검색
               </button>
             </div>
-            
-            <p className="text-sm text-slate-300/70 pt-4">
-              로그인하면 포트폴리오 분석, 자산 추적 등<br/>모든 프리미엄 기능을 무료로 이용할 수 있습니다.
+            <p className="mt-6 border-t border-stone-800 pt-5 text-xs leading-5 text-stone-500">
+              로그인 후 포트폴리오, 시세 자동 입력, 수량 기억, 자산 추적 기능을 사용할 수 있습니다.
             </p>
-          </div>
-        </div>
+          </section>
+        </main>
       </PageShell>
     );
   }
@@ -1389,6 +1250,7 @@ function Index() {
           key={selectedJournal ? selectedJournal.id : 'new'} // 🔥 키를 추가하여 컴포넌트 재생성 강제
           onSubmit={handleJournalSubmit}
           initialData={selectedJournal}
+          journalHistory={journals}
           onCancel={() => {
             setCurrentView('list');
             setSelectedJournal(null);
@@ -1413,159 +1275,65 @@ function Index() {
   return (
       <PageShell
       header={(
-      <header className={`glass-header sticky top-0 z-50 transition-transform duration-300 ${headerHidden ? '-translate-y-full' : 'translate-y-0'}`}>
-        <div className="container mx-auto px-4 h-16 flex justify-between items-center">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => setCurrentView('list')}>
-            <div className="bg-gradient-to-br from-emerald-400 to-green-600 p-1.5 rounded-lg shadow-lg shadow-emerald-500/30">
-              <TrendingUp className="w-5 h-5 text-white" />
-            </div>
-            <h1 className="text-base sm:text-xl font-bold font-display text-slate-100 sm:bg-gradient-to-r sm:from-white sm:to-slate-300 sm:bg-clip-text sm:text-transparent truncate max-w-[140px] sm:max-w-none whitespace-nowrap">
-              빛의경제 투자 매매일지
-            </h1>
-          </div>
-          
-          {/* 📱 모바일: 햄버거 메뉴 */}
-          <div className="sm:hidden">
-            <Button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              variant="ghost"
-              size="icon"
-              className="text-slate-300 hover:bg-slate-800"
-            >
-              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </Button>
-          </div>
+      <header className="terminal-header sticky top-0 z-40">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-3 sm:px-6">
+          <button type="button" className="flex min-w-0 items-center gap-3 rounded-md text-left" onClick={() => setCurrentView('list')} aria-label="투자 일지 대시보드로 이동">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-amber-400 text-stone-950">
+              <TrendingUp className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate font-mono text-sm font-semibold tracking-tight text-stone-100">J2W INVESTMENT</span>
+              <span className="hidden text-xs text-stone-500 sm:block">빛의경제 투자 매매일지</span>
+            </span>
+          </button>
 
-          {/* 🖥️ 데스크톱 네비게이션 */}
-          <div className="hidden sm:flex items-center gap-3">
-            <Button
-              onClick={handleGoToPublicSearch}
-              variant="ghost"
-              className="text-slate-300 hover:text-white hover:bg-white/10"
-            >
-              <Search className="h-4 w-4 mr-2" />
-              사용자 검색
-            </Button>
-            
-            <Button
-              onClick={handleGoToMarketAnalysis}
-              variant="ghost"
-              className="text-slate-300 hover:text-white hover:bg-white/10"
-            >
-              오늘의 시장분석
-            </Button>
+          <Button
+            type="button"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            variant="ghost"
+            size="icon"
+            className="min-h-11 min-w-11 text-stone-300 hover:bg-stone-800 md:hidden"
+            aria-label={mobileMenuOpen ? '메뉴 닫기' : '메뉴 열기'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+          </Button>
 
-            <Button
-              onClick={() => setCurrentView('profile')}
-              variant="ghost"
-              className="text-slate-300 hover:text-white hover:bg-white/10"
-            >
-              <Settings className="h-4 w-4 mr-2" />
-              설정
+          <nav className="hidden items-center gap-1 md:flex" aria-label="주요 메뉴">
+            <Button type="button" onClick={handleGoToPublicSearch} variant="ghost" className="min-h-11 text-stone-400 hover:bg-stone-800 hover:text-stone-100">
+              <Search className="mr-2 h-4 w-4" aria-hidden="true" />사용자 검색
             </Button>
-            
-            <div className="h-6 w-px bg-white/10 mx-2" />
-            
-            <div className="flex items-center gap-3 mr-4">
-              {userProfile?.nickname && (
-                <Badge variant="outline" className="border-cyan-300/40 text-cyan-200 bg-cyan-500/10">
-                  {userProfile.nickname}
-                </Badge>
-              )}
-              <span className="text-sm text-slate-200/70 hidden lg:inline">
-                {user.user_metadata?.full_name || user.email}
-              </span>
-            </div>
-            
-            <Button
-              onClick={signOut}
-              variant="ghost"
-              size="sm"
-              className="text-rose-300 hover:text-rose-200 hover:bg-rose-500/10"
-            >
-              <LogOut className="h-4 w-4" />
+            <Button type="button" onClick={handleGoToMarketAnalysis} variant="ghost" className="min-h-11 text-stone-400 hover:bg-stone-800 hover:text-stone-100">
+              시장분석
             </Button>
-
-            <Button
-              onClick={() => {
-                setSelectedJournal(null);
-                setCurrentView('form');
-              }}
-              className="bg-gradient-to-r from-blue-900 to-blue-700 hover:from-blue-800 hover:to-blue-600 text-white shadow-lg shadow-blue-900/30 ml-2"
-            >
-              <PlusCircle className="h-4 w-4 mr-2" />
-              새 일지 작성
+            <Button type="button" onClick={() => setCurrentView('profile')} variant="ghost" size="icon" className="min-h-11 min-w-11 text-stone-400 hover:bg-stone-800 hover:text-stone-100" aria-label="프로필 설정">
+              <Settings className="h-4 w-4" aria-hidden="true" />
             </Button>
-          </div>
+            <span className="mx-2 hidden max-w-40 truncate text-xs text-stone-500 lg:inline">{userProfile?.nickname || user.email}</span>
+            <Button type="button" onClick={() => void signOut()} variant="ghost" size="icon" className="min-h-11 min-w-11 text-stone-500 hover:bg-rose-950/40 hover:text-rose-300" aria-label="로그아웃">
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <Button type="button" onClick={() => { setSelectedJournal(null); setCurrentView('form'); }} className="ml-2 min-h-11 rounded-md bg-amber-400 px-4 font-semibold text-stone-950 hover:bg-amber-300">
+              <PlusCircle className="mr-2 h-4 w-4" aria-hidden="true" />새 일지 작성
+            </Button>
+          </nav>
         </div>
 
-        {/* 📱 모바일 메뉴 드롭다운 */}
-        {mobileMenuOpen && (
-          <div className="sm:hidden border-t border-white/10 bg-slate-950/80 absolute w-full left-0 p-4 shadow-2xl animate-in slide-in-from-top-5 backdrop-blur-xl">
-            <div className="flex flex-col space-y-3">
-              <div className="flex items-center justify-between mb-2 px-2">
-                <span className="text-sm text-slate-200/70">{user.email}</span>
-                {userProfile?.nickname && (
-                  <Badge variant="outline" className="border-cyan-300/40 text-cyan-200 bg-cyan-500/10">
-                    {userProfile.nickname}
-                  </Badge>
-                )}
-              </div>
-              
-              <Button
-                onClick={() => {
-                  setSelectedJournal(null);
-                  setCurrentView('form');
-                  setMobileMenuOpen(false);
-                }}
-                className="bg-gradient-to-r from-blue-900 to-blue-700 hover:from-blue-800 hover:to-blue-600 w-full justify-start"
-              >
-                <PlusCircle className="h-4 w-4 mr-2" />
-                새 일지 작성
+        {mobileMenuOpen ? (
+          <nav id="mobile-navigation" className="absolute left-0 w-full border-t border-stone-800 bg-[#10110f] p-3 shadow-2xl md:hidden" aria-label="모바일 메뉴">
+            <div className="mb-2 truncate px-3 py-2 text-xs text-stone-500">{userProfile?.nickname || user.email}</div>
+            <div className="grid gap-1">
+              <Button type="button" onClick={() => { setSelectedJournal(null); setCurrentView('form'); setMobileMenuOpen(false); }} className="min-h-11 justify-start rounded-md bg-amber-400 font-semibold text-stone-950 hover:bg-amber-300">
+                <PlusCircle className="mr-2 h-4 w-4" aria-hidden="true" />새 일지 작성
               </Button>
-              
-              <Button
-                onClick={handleGoToMarketAnalysis}
-                variant="ghost"
-                className="w-full justify-start text-slate-200 hover:bg-white/10"
-              >
-                오늘의 시장분석
-              </Button>
-
-              <Button
-                onClick={handleGoToPublicSearch}
-                variant="ghost"
-                className="w-full justify-start text-slate-200 hover:bg-white/10"
-              >
-                <Search className="h-4 w-4 mr-2" />
-                사용자 검색
-              </Button>
-              
-              <Button
-                onClick={() => {
-                  setCurrentView('profile');
-                  setMobileMenuOpen(false);
-                }}
-                variant="ghost"
-                className="w-full justify-start text-slate-200 hover:bg-white/10"
-              >
-                <Settings className="h-4 w-4 mr-2" />
-                프로필 설정
-              </Button>
-              
-              <div className="h-px bg-white/10 my-2" />
-              
-              <Button 
-                onClick={signOut}
-                variant="ghost"
-                className="w-full justify-start text-rose-300 hover:bg-rose-500/10"
-              >
-                <LogOut className="h-4 w-4 mr-2" />
-                로그아웃
-              </Button>
+              <Button type="button" onClick={handleGoToMarketAnalysis} variant="ghost" className="min-h-11 justify-start text-stone-300 hover:bg-stone-800">오늘의 시장분석</Button>
+              <Button type="button" onClick={handleGoToPublicSearch} variant="ghost" className="min-h-11 justify-start text-stone-300 hover:bg-stone-800"><Search className="mr-2 h-4 w-4" aria-hidden="true" />사용자 검색</Button>
+              <Button type="button" onClick={() => { setCurrentView('profile'); setMobileMenuOpen(false); }} variant="ghost" className="min-h-11 justify-start text-stone-300 hover:bg-stone-800"><Settings className="mr-2 h-4 w-4" aria-hidden="true" />프로필 설정</Button>
+              <Button type="button" onClick={() => void signOut()} variant="ghost" className="min-h-11 justify-start text-rose-300 hover:bg-rose-950/40"><LogOut className="mr-2 h-4 w-4" aria-hidden="true" />로그아웃</Button>
             </div>
-          </div>
-        )}
+          </nav>
+        ) : null}
       </header>
       )}
       tickerCompact={tickerCompact}
@@ -1574,148 +1342,78 @@ function Index() {
       tickerHidden={mobileMenuOpen}
     >
       
-      <main className="container mx-auto px-3 sm:px-6 py-6 sm:py-8 space-y-8 sm:space-y-10 max-w-7xl">
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] gap-6 lg:items-start">
-          <DashboardTodoList userId={user?.id} />
-          <div className="glass-panel bg-slate-950/40 px-4 py-4 space-y-3">
-            <div className="text-xs uppercase tracking-[0.3em] text-indigo-200/70">Today Signal</div>
-            <div className="text-lg font-semibold text-slate-100">{todaySignal.name}</div>
-            <p className="text-sm text-slate-200/70 leading-relaxed">
-              {todaySignal.quote}
-            </p>
+      <main id="main-content" className="mx-auto w-full max-w-[1440px] space-y-6 px-3 py-5 sm:px-6 sm:py-8">
+        <Suspense fallback={<div className="terminal-panel flex min-h-64 items-center justify-center font-mono text-sm text-stone-400" role="status">LOADING DASHBOARD…</div>}>
+        <section className="terminal-panel overflow-hidden" aria-label="계정 자산 요약">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <div>
+              <div className="terminal-kicker">PORTFOLIO / LIVE LEDGER</div>
+              <h1 className="mt-1 text-lg font-semibold text-stone-100">투자 대시보드</h1>
+            </div>
+            <div className="flex items-center gap-3 font-mono text-xs text-stone-500">
+              <span>{sessionDate}</span>
+              <span className="flex items-center gap-1.5 text-amber-300"><span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />SYNCED</span>
+            </div>
           </div>
-        </div>
-
-        {/* 리스크 스냅샷 */}
-        <RiskSnapshot journal={latestJournal} exchangeRate={exchangeRate} extraContent={stanceAndReflectionCards} />
-
-        {/* 자산 차트 */}
-        <AssetChangeChart 
-          onPointClick={handleChartPointClick} 
-          onViewMemos={() => setCurrentView('memoList')}
-        />
-
-        {/* 시나리오 트래커 */}
-        <ScenarioTracker />
-
-        {/* 최근 투자일지 목록 */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between px-1">
-          <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2 font-display">
-            <Calendar className="h-5 w-5 text-cyan-300" />
-            최근 투자일지
-          </h2>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="bg-white/10 text-slate-200/70 border border-white/10">
-              총 {journals.length}개
-            </Badge>
-          </div>
-        </div>
-
-          {journals.length === 0 ? (
-            <Card className="border-white/15 border-dashed bg-white/5">
-              <CardContent className="py-12 text-center">
-                <div className="w-16 h-16 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <PlusCircle className="h-8 w-8 text-slate-300/70" />
-                </div>
-                <p className="text-slate-200/70 mb-2">아직 작성된 일지가 없습니다.</p>
-                <Button 
-                  onClick={() => {
-                    setSelectedJournal(null);
-                    setCurrentView('form');
-                  }}
-                  variant="link" 
-                  className="text-blue-400"
-                >
-                  첫 번째 투자일지 작성하기
-                </Button>
-              </CardContent>
-            </Card>
-          ) : (
-            <ScrollArea className="h-[500px] rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl p-4">
-              <div className="space-y-3">
-                {journals.map((journal) => (
-                  <div 
-                    key={journal.id}
-                    onClick={() => handleJournalClick(journal)}
-                    className="group bg-white/5 border border-white/10 hover:border-cyan-300/40 rounded-2xl p-4 cursor-pointer transition-all hover:shadow-lg hover:shadow-cyan-500/10 hover:-translate-y-0.5 relative overflow-hidden backdrop-blur-xl"
-                  >
-                    <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-cyan-400 to-blue-500 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    
-                    <div className="flex flex-col sm:flex-row gap-4 justify-between">
-                      <div className="space-y-2 flex-1">
-                        <div className="flex items-center gap-3">
-                          <span className="text-lg font-bold text-slate-100 font-mono">
-                            {formatDate(journal.date)}
-                          </span>
-                          {journal.psychologyCheck && (
-                            <Badge variant="outline" className={`text-xs ${
-                              journal.psychologyCheck.fearGreedIndex > 75 ? 'border-red-500/50 text-red-400' :
-                              journal.psychologyCheck.fearGreedIndex < 25 ? 'border-blue-500/50 text-blue-400' :
-                              'border-yellow-400/50 text-yellow-300'
-                            }`}>
-                              F&G: {journal.psychologyCheck.fearGreedIndex}
-                            </Badge>
-                          )}
-                        </div>
-                        
-                        <div className="flex items-center gap-2 text-sm text-slate-200/70">
-                          <span className="font-medium text-slate-200/70">총 자산:</span>
-                          <span className="font-mono text-slate-100">{formatKoreanCurrency(journal.totalAssets || 0)}</span>
-                        </div>
-
-                        {(getMemoText(journal.memo) || journal.marketIssues) && (
-                          <p className="text-sm text-slate-200/60 line-clamp-1">
-                            {getMemoText(journal.memo) || journal.marketIssues}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-2 sm:self-center pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10 mt-2 sm:mt-0">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="flex-1 sm:flex-none text-slate-200/70 hover:text-cyan-300 hover:bg-cyan-500/10"
-                        >
-                          <Eye className="h-4 w-4 mr-2" />
-                          보기
-                        </Button>
-                        <div className="w-px h-4 bg-white/10 hidden sm:block" />
-                        <Button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedJournal(journal);
-                            setCurrentView('form');
-                          }}
-                          variant="ghost"
-                          size="sm"
-                          className="flex-1 sm:flex-none text-slate-200/70 hover:text-emerald-300 hover:bg-emerald-500/10"
-                        >
-                          <Edit className="h-4 w-4 mr-2" />
-                          수정
-                        </Button>
-                        <div className="w-px h-4 bg-white/10 hidden sm:block" />
-                        <Button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (confirm('정말로 이 일지를 삭제하시겠습니까?')) {
-                              handleJournalDelete(journal.id);
-                            }
-                          }}
-                          variant="ghost"
-                          size="sm"
-                          className="flex-1 sm:flex-none text-slate-200/70 hover:text-rose-300 hover:bg-rose-500/10"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+          <div className="grid grid-cols-2 gap-px border-t border-stone-800 bg-stone-800 md:grid-cols-3 xl:grid-cols-6">
+            <div className="bg-[#171815] p-4">
+              <div className="flex items-center gap-1.5 text-xs text-stone-500"><Wallet className="h-3.5 w-3.5" aria-hidden="true" />총 자산</div>
+              <div className="terminal-number mt-2 truncate text-lg font-semibold text-stone-100" title={formatKoreanCurrency(assetSnapshot.total)}>{formatKoreanCurrency(assetSnapshot.total)}</div>
+            </div>
+            <div className="bg-[#171815] p-4">
+              <div className="text-xs text-stone-500">직전 일지 대비</div>
+              <div className={`terminal-number mt-2 text-lg font-semibold ${assetDelta > 0 ? 'text-red-300' : assetDelta < 0 ? 'text-blue-300' : 'text-stone-300'}`}>
+                {previousJournal ? `${assetDelta > 0 ? '+' : ''}${formatKoreanCurrency(assetDelta)}` : '—'}
               </div>
-            </ScrollArea>
-          )}
+            </div>
+            <div className="bg-[#171815] p-4">
+              <div className="text-xs text-stone-500">현금 비중</div>
+              <div className="terminal-number mt-2 text-lg font-semibold text-stone-100">{cashRatio.toFixed(1)}%</div>
+            </div>
+            <div className="bg-[#171815] p-4">
+              <div className="flex items-center gap-1.5 text-xs text-stone-500"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />최대 자산군</div>
+              <div className="mt-2 truncate text-sm font-semibold text-stone-100">{assetSnapshot.topBucket} <span className="terminal-number text-stone-400">{assetSnapshot.concentration.toFixed(1)}%</span></div>
+            </div>
+            <div className="bg-[#171815] p-4">
+              <div className="text-xs text-stone-500">FEAR & GREED</div>
+              <div className="terminal-number mt-2 text-lg font-semibold text-amber-300">{latestJournal?.psychologyCheck?.fearGreedIndex ?? '—'}</div>
+            </div>
+            <div className="bg-[#171815] p-4">
+              <div className="flex items-center gap-1.5 text-xs text-stone-500"><Layers className="h-3.5 w-3.5" aria-hidden="true" />보유 종목</div>
+              <div className="terminal-number mt-2 text-lg font-semibold text-stone-100">{holdingsCount}<span className="ml-1 text-xs font-normal text-stone-500">POSITIONS</span></div>
+            </div>
+          </div>
+          <div className="border-t border-stone-800 px-4 py-2 font-mono text-[11px] text-stone-500">
+            LAST ENTRY / {latestJournal?.date || 'NO DATA'} · {journals.length} JOURNALS
+          </div>
+        </section>
+
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
+          <div className="min-w-0">
+            <AssetChangeChart onPointClick={handleChartPointClick} onViewMemos={() => setCurrentView('memoList')} />
+          </div>
+          <aside className="min-w-0 space-y-4">
+            <DashboardTodoList userId={user?.id} />
+            <div className="terminal-panel p-4">
+              <div className="terminal-kicker">TODAY SIGNAL / PRINCIPLE</div>
+              <div className="mt-3 text-sm font-semibold text-amber-300">{todaySignal.name}</div>
+              <p className="mt-2 text-sm leading-6 text-stone-400">{todaySignal.quote}</p>
+            </div>
+          </aside>
         </div>
+
+        <RiskSnapshot journal={latestJournal} exchangeRate={exchangeRate} extraContent={stanceAndReflectionCards} />
+        <ScenarioTracker />
+        <JournalList
+          journals={journals}
+          onJournalClick={handleJournalClick}
+          onEdit={(journal) => { setSelectedJournal(journal); setCurrentView('form'); }}
+          onDelete={(id) => {
+            if (window.confirm('정말로 이 일지를 삭제하시겠습니까?')) void handleJournalDelete(id);
+          }}
+          onCreate={() => { setSelectedJournal(null); setCurrentView('form'); }}
+        />
+        </Suspense>
       </main>
     </PageShell>
   );

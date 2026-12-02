@@ -54,10 +54,14 @@ const isRenderableHighlight = (value: string) => {
 export const sanitizeMarketAnalysisHighlights = (items: string[]) =>
   dedupeStrings(items.map(normalizeWhitespace).filter(isRenderableHighlight));
 
-const normalizeTickers = (tickers: MarketAnalysisTicker[]) =>
+type NormalizableTicker = Omit<Partial<MarketAnalysisTicker>, 'news'> & {
+  news?: Array<Partial<NonNullable<MarketAnalysisTicker['news']>[number]>>;
+};
+
+const normalizeTickers = (tickers: NormalizableTicker[]) =>
   tickers
     .map((ticker) => ({
-      symbol: ticker.symbol.trim().toUpperCase(),
+      symbol: ticker.symbol?.trim().toUpperCase() || '',
       name: ticker.name?.trim() || undefined,
       stance: ticker.stance?.trim() || undefined,
       summary: ticker.summary?.trim() || undefined,
@@ -71,8 +75,8 @@ const normalizeTickers = (tickers: MarketAnalysisTicker[]) =>
       refreshedAt: ticker.refreshedAt?.trim() || undefined,
       news: (ticker.news || [])
         .map((item) => ({
-          title: item.title.trim(),
-          url: item.url.trim(),
+          title: item.title?.trim() || '',
+          url: item.url?.trim() || '',
           source: item.source?.trim() || undefined,
           publishedAt: item.publishedAt?.trim() || undefined
         }))

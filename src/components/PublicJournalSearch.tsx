@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ArrowLeft, Search, User, BarChart3 } from 'lucide-react';
+import type { PublicJournalSearchResult } from '@/types/investment';
 
 // 🔥 함수 직접 정의 - import 문제 해결
 const formatKoreanCurrency = (amount: number): string => {
@@ -48,28 +49,6 @@ const formatKoreanCurrency = (amount: number): string => {
   result += "원";
   return isNegative ? `-${result}` : result;
 };
-
-export interface PublicJournalSearchResult {
-  id: string;
-  date: string;
-  total_assets: number;
-  evaluation: number;
-  foreign_stocks: any[];
-  domestic_stocks: any[];
-  cash: { krw: number; usd: number };
-  cryptocurrency: any[];
-  trades: string;
-  psychology_check: any;
-  bull_market_checklist: string[];
-  bear_market_checklist: string[];
-  market_issues: string;
-  memo: unknown;
-  user_profile: {
-    nickname: string;
-    bio: string;
-    avatar_url: string;
-  };
-}
 
 interface UserProfile {
   user_id: string;

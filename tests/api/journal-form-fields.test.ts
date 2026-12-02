@@ -22,13 +22,12 @@ test('parseNumberInputValue converts empty and invalid values to zero', () => {
   assert.equal(parseNumberInputValue('abc'), 0);
 });
 
-test('journal form tone includes explicit light and dark contrast classes', () => {
-  assert.match(journalFormTone.pageShell, /\bfrom-slate-50\b/);
-  assert.match(journalFormTone.pageShell, /\bdark:from-slate-950\b/);
-  assert.match(journalFormTone.input, /\bbg-white\b/);
-  assert.match(journalFormTone.input, /\btext-slate-950\b/);
-  assert.match(journalFormTone.input, /\bdark:bg-slate-800\b/);
-  assert.match(journalFormTone.input, /\bdark:text-white\b/);
-  assert.match(journalFormTone.panel, /\bbg-white\/90\b/);
-  assert.match(journalFormTone.panel, /\bdark:bg-slate-900\b/);
+test('journal form tone uses the accessible dark terminal theme consistently', () => {
+  assert.match(journalFormTone.pageShell, /\bbg-transparent\b/);
+  assert.match(journalFormTone.pageShell, /\btext-stone-200\b/);
+  assert.ok(journalFormTone.input.includes('bg-[#10110f]'));
+  assert.ok(journalFormTone.input.includes('text-stone-100'));
+  assert.ok(journalFormTone.input.includes('min-h-11'));
+  assert.ok(journalFormTone.panel.includes('bg-[#171815]'));
+  assert.match(journalFormTone.panel, /\bborder-stone-800\b/);
 });

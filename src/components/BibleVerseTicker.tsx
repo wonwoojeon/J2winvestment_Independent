@@ -98,7 +98,7 @@ export const BibleVerseTicker: React.FC = () => {
         </div>
       </CardContent>
       
-      <style jsx>{`
+      <style>{`
         @keyframes scroll-continuous {
           0% {
             transform: translateX(0);

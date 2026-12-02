@@ -8,7 +8,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '../..');
 
-test('asset price handler compiles in a server-only context', () => {
+test('asset price handler compiles with Vercel NodeNext module resolution', () => {
   const result = spawnSync(
     'npx',
     [
@@ -16,11 +16,11 @@ test('asset price handler compiles in a server-only context', () => {
       'api/asset-price.ts',
       '--noEmit',
       '--module',
-      'ESNext',
+      'NodeNext',
       '--target',
       'ES2022',
       '--moduleResolution',
-      'bundler',
+      'nodenext',
       '--esModuleInterop',
       '--skipLibCheck',
       '--pretty',

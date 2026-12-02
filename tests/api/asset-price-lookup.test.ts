@@ -2,17 +2,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  getAssetLookupSymbols,
   normalizeAssetLookupSymbol,
+  normalizeAssetTickerInput,
   selectHistoricalCloseOnOrBeforeDate,
   shouldAutoFetchAssetPrice,
 } from '../../src/lib/assetPriceLookup.ts';
 
-test('normalizeAssetLookupSymbol maps supported markets to stooq symbols', () => {
-  assert.equal(normalizeAssetLookupSymbol('TSLA', 'us'), 'tsla.us');
-  assert.equal(normalizeAssetLookupSymbol(' tsla ', 'us'), 'tsla.us');
-  assert.equal(normalizeAssetLookupSymbol('BTC', 'crypto'), 'btcusd');
-  assert.equal(normalizeAssetLookupSymbol('btc-usd', 'crypto'), 'btcusd');
-  assert.equal(normalizeAssetLookupSymbol('005930', 'kr'), null);
+test('normalizeAssetLookupSymbol maps each market to Yahoo chart symbols', () => {
+  assert.equal(normalizeAssetLookupSymbol('TSLA', 'us'), 'TSLA');
+  assert.equal(normalizeAssetLookupSymbol(' tsla ', 'us'), 'TSLA');
+  assert.equal(normalizeAssetLookupSymbol('BRK-B', 'us'), 'BRK-B');
+  assert.equal(normalizeAssetLookupSymbol('005930', 'kr'), '005930.KS');
+  assert.equal(normalizeAssetLookupSymbol('BTC', 'crypto'), 'BTC-USD');
+  assert.equal(normalizeAssetLookupSymbol('btc-usd', 'crypto'), 'BTC-USD');
+  assert.equal(normalizeAssetTickerInput('btc-usd', 'crypto'), 'BTC');
+});
+
+test('Korean symbols try KOSDAQ only after KOSPI and invalid symbols are rejected', () => {
+  assert.deepEqual(getAssetLookupSymbols('005930', 'kr'), ['005930.KS', '005930.KQ']);
+  assert.deepEqual(getAssetLookupSymbols('BTC', 'crypto'), ['BTC-USD']);
+  assert.equal(normalizeAssetLookupSymbol('930', 'kr'), null);
+  assert.equal(normalizeAssetLookupSymbol('AAPL;DROP', 'us'), null);
+  assert.equal(normalizeAssetLookupSymbol('', 'crypto'), null);
 });
 
 test('selectHistoricalCloseOnOrBeforeDate falls back to the latest available prior trading day', () => {
@@ -32,7 +44,7 @@ test('selectHistoricalCloseOnOrBeforeDate falls back to the latest available pri
   assert.equal(selectHistoricalCloseOnOrBeforeDate(rows, '2026-03-19'), null);
 });
 
-test('shouldAutoFetchAssetPrice only fetches when the ticker changed or no price exists in a supported market', () => {
+test('shouldAutoFetchAssetPrice only fetches when the ticker changed or no price exists', () => {
   assert.equal(
     shouldAutoFetchAssetPrice({
       market: 'us',
@@ -70,6 +82,6 @@ test('shouldAutoFetchAssetPrice only fetches when the ticker changed or no price
       nextSymbol: '005930',
       currentPrice: 0,
     }),
-    false,
+    true,
   );
 });

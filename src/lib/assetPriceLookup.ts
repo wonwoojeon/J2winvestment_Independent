@@ -6,18 +6,19 @@ export interface HistoricalCloseRow {
 }
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+const usSymbolPattern = /^[A-Z][A-Z0-9]*(?:[.-][A-Z0-9]+)*$/;
+const cryptoSymbolPattern = /^[A-Z0-9]{1,15}$/;
 
 export const isAssetPriceLookupSupported = (market: AssetPriceLookupMarket): boolean =>
-  market === 'us' || market === 'crypto';
+  market === 'us' || market === 'kr' || market === 'crypto';
 
 export const normalizeAssetTickerInput = (symbol: string, market: AssetPriceLookupMarket): string => {
-  const trimmed = symbol.trim();
-  if (!trimmed) return '';
-
-  const upper = trimmed.toUpperCase();
+  const upper = symbol.trim().toUpperCase();
+  if (!upper) return '';
 
   if (market === 'crypto') {
-    return upper.replace(/[-_/ ]?USD$/, '').replace(/[^A-Z0-9]/g, '');
+    const match = upper.match(/^([A-Z0-9]{1,15})(?:[-_/ ]?USD)?$/);
+    return match?.[1] ?? upper;
   }
 
   return upper;
@@ -27,16 +28,33 @@ export const normalizeAssetLookupSymbol = (
   symbol: string,
   market: AssetPriceLookupMarket,
 ): string | null => {
-  if (!isAssetPriceLookupSupported(market)) return null;
-
   const normalized = normalizeAssetTickerInput(symbol, market);
   if (!normalized) return null;
 
-  if (market === 'crypto') {
-    return `${normalized.toLowerCase()}usd`;
+  if (market === 'kr') {
+    return /^\d{6}$/.test(normalized) ? `${normalized}.KS` : null;
   }
 
-  return `${normalized.toLowerCase()}.us`;
+  if (market === 'crypto') {
+    return cryptoSymbolPattern.test(normalized) ? `${normalized}-USD` : null;
+  }
+
+  if (normalized.length > 20 || !usSymbolPattern.test(normalized)) return null;
+  return normalized;
+};
+
+export const getAssetLookupSymbols = (
+  symbol: string,
+  market: AssetPriceLookupMarket,
+): string[] => {
+  const normalized = normalizeAssetLookupSymbol(symbol, market);
+  if (!normalized) return [];
+
+  if (market === 'kr') {
+    return [normalized, normalized.replace(/\.KS$/, '.KQ')];
+  }
+
+  return [normalized];
 };
 
 export const selectHistoricalCloseOnOrBeforeDate = (

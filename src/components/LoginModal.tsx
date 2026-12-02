@@ -56,6 +56,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onClose, onLogin, onPubl
       <PublicJournalSearch
         onJournalSelect={handlePublicJournalSelect}
         onClose={() => setShowPublicSearch(false)}
+        onUserChartView={() => setShowPublicSearch(false)}
       />
     );
   }

@@ -237,7 +237,7 @@ export const ScenarioTracker: React.FC<ScenarioTrackerProps> = ({ userId, readOn
   };
 
   return (
-    <Card className="bg-slate-900 border-slate-800 shadow-xl">
+    <Card className="terminal-panel">
       <CardHeader className="pb-3 border-b border-slate-800/50">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="text-slate-100 flex items-center gap-2 break-keep">
@@ -257,7 +257,7 @@ export const ScenarioTracker: React.FC<ScenarioTrackerProps> = ({ userId, readOn
             {!isReadOnly && (
               <Button
                 size="sm"
-                className="bg-blue-600 hover:bg-blue-700"
+                className="min-h-11 rounded-md bg-amber-400 font-semibold text-stone-950 hover:bg-amber-300"
                 onClick={() => {
                   setShowForm(prev => !prev);
                   if (showForm) resetForm();

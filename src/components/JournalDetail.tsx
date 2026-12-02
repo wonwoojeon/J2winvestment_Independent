@@ -282,7 +282,7 @@ export const JournalDetail = ({ journal, onBack, onEdit, onDelete, exchangeRate,
       const parsed = parseCommentsPayload(content);
       const normalized = (Array.isArray(parsed) ? parsed : []).map((item: any, idx: number) => ({
         id: `${journal.id}-${idx}-${Date.now()}`,
-        sentiment: item.sentiment === 'con' ? 'con' : 'pro',
+        sentiment: (item.sentiment === 'con' ? 'con' : 'pro') as 'pro' | 'con',
         persona: String(item.persona || '페르소나'),
         content: String(item.comment || item.content || '')
       })).filter((item) => item.content.trim().length > 0);
