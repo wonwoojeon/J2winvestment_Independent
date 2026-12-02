@@ -385,7 +385,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
             </Button>
             <div className="min-w-0">
               <div className="terminal-kicker">JOURNAL / {initialData ? 'EDIT' : 'NEW ENTRY'}</div>
-              <h1 className="truncate text-lg font-semibold text-stone-100 sm:text-2xl">
+              <h1 className="truncate text-base font-semibold text-stone-100 sm:text-xl">
                 {initialData ? '투자일지 수정' : '새 투자일지 작성'}
               </h1>
             </div>
@@ -393,7 +393,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
           <Button
             type="submit"
             disabled={saving}
-            className="min-h-11 shrink-0 rounded-md bg-amber-400 px-4 font-semibold text-stone-950 hover:bg-amber-300"
+            className="min-h-11 shrink-0 rounded-md bg-green-400 px-4 font-semibold text-stone-950 hover:bg-green-300"
           >
             {saving ? <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
             <span className="ml-2">{saving ? '저장 중…' : '저장하기'}</span>
@@ -465,7 +465,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
           <section className="space-y-4">
             <div>
               <h2 className={["text-lg font-semibold flex items-center gap-2", journalFormTone.sectionTitle].join(" ")}>
-                <DollarSign className="h-5 w-5 text-amber-400" aria-hidden="true" />
+                <DollarSign className="h-5 w-5 text-green-400" aria-hidden="true" />
                 자산 포트폴리오
               </h2>
               <p className="mt-1 text-sm text-stone-400">최근 일지의 수량을 계정별로 불러오고, 선택한 날짜의 가격을 자동 입력합니다.</p>
@@ -559,7 +559,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                 disabled={psychologyLoading}
                 variant="outline"
                 size="sm"
-                className="min-h-11 rounded-md border-stone-700 text-stone-300 hover:bg-stone-800 hover:text-amber-300"
+                className="min-h-11 rounded-md border-stone-700 text-stone-300 hover:bg-stone-800 hover:text-green-300"
               >
                 {psychologyLoading ? <RefreshCw className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
                 지표 업데이트
@@ -890,7 +890,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                     type="checkbox"
                     checked={isImportantMemo}
                     onChange={(e) => setIsImportantMemo(e.target.checked)}
-                    className={[journalFormTone.checkbox, "text-amber-500 focus:ring-amber-500/50"].join(" ")}
+                    className={[journalFormTone.checkbox, "text-green-500 focus:ring-green-500/50"].join(" ")}
                   />
                   중요 메모로 표시
                 </label>
@@ -966,7 +966,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
           <div className="terminal-kicker">TOTAL ASSETS</div>
           <div className="terminal-number truncate text-sm text-stone-100">{formatNumber(formData.totalAssets)}원</div>
         </div>
-        <Button type="submit" disabled={saving} className="min-h-11 shrink-0 rounded-md bg-amber-400 font-semibold text-stone-950 hover:bg-amber-300">
+        <Button type="submit" disabled={saving} className="min-h-11 shrink-0 rounded-md bg-green-400 font-semibold text-stone-950 hover:bg-green-300">
           {saving ? '저장 중…' : '일지 저장'}
         </Button>
       </div>

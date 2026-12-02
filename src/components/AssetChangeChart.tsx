@@ -70,12 +70,12 @@ const CustomizedDot = (props: any) => {
     if (isImportant) {
       return (
         <g>
-          <circle cx={cx} cy={cy} r={9} fill="rgba(250, 204, 21, 0.25)" />
-          <circle cx={cx} cy={cy} r={6.5} fill="#fde047" stroke="#f59e0b" strokeWidth={2} />
+          <circle cx={cx} cy={cy} r={9} fill="rgba(16, 185, 129, 0.22)" />
+          <circle cx={cx} cy={cy} r={6.5} fill="#4ade80" stroke="#059669" strokeWidth={2} />
         </g>
       );
     }
-    return <circle cx={cx} cy={cy} r={5} stroke="white" strokeWidth={2} fill="#ef4444" />;
+    return <circle cx={cx} cy={cy} r={5} stroke="#0c120e" strokeWidth={2} fill="#a8a29e" />;
   }
   
   // 일반 데이터 포인트는 표시하지 않음
@@ -265,16 +265,16 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
         // shorter content to expand naturally.  The existing `min-w-[180px]`
         // ensures the box doesn't collapse when the content is very small.
         <div
-          className="bg-slate-900/95 border border-slate-700 rounded-lg p-3 shadow-xl text-xs z-50 min-w-[180px] max-w-xs"
+          className="z-50 min-w-[180px] max-w-[calc(100vw-2rem)] rounded-md border border-stone-700 bg-[#0c120e] p-3 text-xs shadow-none sm:max-w-xs"
           onClick={(event) => event.stopPropagation()}
           onPointerDown={(event) => event.stopPropagation()}
         >
-          <p className="text-slate-300 font-semibold mb-2 border-b border-slate-800 pb-1">{label}</p>
+          <p className="mb-2 border-b border-stone-800 pb-1 font-mono font-semibold tabular-nums text-emerald-300">{label}</p>
           
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-4">
-              <span className="text-blue-400 flex items-center gap-1">
-                <div className="w-1.5 h-1.5 rounded-full bg-blue-500"></div>
+              <span className="text-emerald-400 flex items-center gap-1">
+                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500"></div>
                 총 자산
               </span>
               <span className="text-white font-mono">
@@ -292,11 +292,11 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
             </div>
             {showSP500 && (
               <div className="flex items-center justify-between gap-4">
-                <span className="text-amber-400 flex items-center gap-1">
-                  <div className="w-1.5 h-1.5 rounded-full bg-amber-500"></div>
+                <span className="text-stone-400 flex items-center gap-1">
+                  <div className="w-1.5 h-1.5 rounded-full bg-stone-500"></div>
                   S&P 500
                 </span>
-                <span className={`${data.sp500Percentage >= 0 ? 'text-amber-400' : 'text-orange-400'} font-mono`}>
+                <span className={`${data.sp500Percentage >= 0 ? 'text-stone-400' : 'text-rose-400'} font-mono`}>
                   {data.sp500Percentage >= 0 ? '+' : ''}{data.sp500Percentage.toFixed(2)}%
                 </span>
               </div>
@@ -304,20 +304,20 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
           </div>
 
           {(memoPreview || data.marketIssues) && (
-            <div className="mt-2 pt-2 border-t border-slate-700">
+            <div className="mt-2 pt-2 border-t border-stone-700">
               {importantTag && (
-                <p className="text-amber-300 font-semibold mb-1">#{importantTag}</p>
+                <p className="mb-1 font-semibold text-emerald-300">#{importantTag}</p>
               )}
-              <div className="flex items-start gap-1.5 text-slate-300">
+              <div className="flex items-start gap-1.5 text-stone-300">
                 <span className="text-xs mt-0.5">📝</span>
-                <span className="text-slate-400 leading-relaxed max-w-xs line-clamp-3 break-words">
+                <span className="text-stone-400 leading-relaxed max-w-xs line-clamp-3 break-words">
                   {memoPreview || data.marketIssues}
                 </span>
               </div>
             </div>
           )}
           
-          <div className="mt-2 text-[10px] text-slate-600 text-center">
+          <div className="mt-2 text-[10px] text-stone-600 text-center">
             {isMobile ? (
               <button
                 type="button"
@@ -327,7 +327,7 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
                   event.stopPropagation();
                   onPointClick?.(data.date);
                 }}
-                className="text-amber-300 hover:text-amber-200 transition-colors"
+                className="text-emerald-300 transition-colors hover:text-emerald-200"
               >
                 탭하여 상세 보기
               </button>
@@ -343,11 +343,11 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
 
   if (loading) {
     return (
-      <Card className="terminal-panel">
-        <CardContent className="p-6">
+      <Card className="terminal-panel border-stone-800 bg-[#0c120e]">
+        <CardContent className="p-4">
           <div className="flex flex-col items-center justify-center h-64 gap-4">
-            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
-            <p className="text-slate-400 text-sm animate-pulse">자산 데이터를 분석하고 있습니다...</p>
+            <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-emerald-500"></div>
+            <p className="text-stone-400 text-sm animate-pulse">자산 데이터를 분석하고 있습니다...</p>
           </div>
         </CardContent>
       </Card>
@@ -356,15 +356,15 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
 
   if (rawData.length === 0) {
     return (
-      <Card className="terminal-panel">
-        <CardHeader>
-          <CardTitle className="text-slate-100 flex items-center gap-2">
-            <Activity className="h-5 w-5 text-blue-500" />
+      <Card className="terminal-panel border-stone-800 bg-[#0c120e]">
+        <CardHeader className="px-3 py-3">
+          <CardTitle className="flex items-center gap-2 text-base text-stone-100">
+            <Activity className="h-5 w-5 text-emerald-500" />
             자산 변화 추이
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-6">
-          <div className="text-center text-slate-500 py-12 bg-slate-950/50 rounded-lg border border-slate-800/50 border-dashed">
+        <CardContent className="p-3">
+          <div className="rounded-md border border-dashed border-stone-800 bg-[#080d0a] py-8 text-center text-stone-500">
             <BarChart3 className="h-12 w-12 mx-auto mb-3 opacity-20" />
             <p>아직 등록된 투자일지가 없습니다.</p>
             <p className="text-sm mt-1">첫 번째 일지를 작성하여 자산 추적을 시작해보세요.</p>
@@ -383,18 +383,18 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
   const assetLineName = showSP500 || showPercentageOnly ? '내 수익률' : '총 자산';
 
   return (
-    <Card className="terminal-panel">
-      <CardHeader className="pb-4 border-b border-slate-800/50 bg-slate-900/50">
+    <Card className="terminal-panel border-stone-800 bg-[#0c120e]">
+      <CardHeader className="border-b border-stone-800/80 bg-[#101711] px-3 py-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <CardTitle className="text-slate-100 flex items-center gap-2 text-xl">
-              <Activity className="h-5 w-5 text-blue-500" />
+            <CardTitle className="flex items-center gap-2 text-base text-stone-100">
+              <Activity className="h-5 w-5 text-emerald-500" />
               자산 포트폴리오 성과
             </CardTitle>
             <div className="flex items-center gap-3 mt-2">
-              <p className="text-slate-400 text-sm">
+              <p className="text-stone-400 text-sm">
                 현재 자산:{' '}
-                <span className="text-slate-200 font-semibold">
+                <span className="font-mono font-semibold tabular-nums text-emerald-300">
                   {latestData
                     ? hideAssetAmounts
                       ? '비공개'
@@ -402,24 +402,24 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
                     : '0원'}
                 </span>
               </p>
-              <div className="h-3 w-px bg-slate-700"></div>
+              <div className="h-3 w-px bg-stone-700"></div>
               <Tabs defaultValue="all" value={timeRange} onValueChange={(v) => setTimeRange(v as 'all' | '1y' | '3y')} className="h-6">
-                <TabsList className="h-7 bg-slate-800 border border-slate-700 p-0">
-                  <TabsTrigger value="all" className="text-xs h-full px-3 data-[state=active]:bg-slate-700 data-[state=active]:text-white">전체</TabsTrigger>
-                  <TabsTrigger value="1y" className="text-xs h-full px-3 data-[state=active]:bg-slate-700 data-[state=active]:text-white">1년</TabsTrigger>
-                  <TabsTrigger value="3y" className="text-xs h-full px-3 data-[state=active]:bg-slate-700 data-[state=active]:text-white">3년</TabsTrigger>
+                <TabsList className="h-7 bg-stone-800 border border-stone-700 p-0">
+                  <TabsTrigger value="all" className="text-xs h-full px-3 data-[state=active]:bg-emerald-950/60 data-[state=active]:text-emerald-200">전체</TabsTrigger>
+                  <TabsTrigger value="1y" className="text-xs h-full px-3 data-[state=active]:bg-emerald-950/60 data-[state=active]:text-emerald-200">1년</TabsTrigger>
+                  <TabsTrigger value="3y" className="text-xs h-full px-3 data-[state=active]:bg-emerald-950/60 data-[state=active]:text-emerald-200">3년</TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
           </div>
           
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {onViewMemos && (
               <Button
                 onClick={onViewMemos}
                 variant="outline"
                 size="sm"
-                className="bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white transition-all"
+                className="bg-stone-800 border-stone-700 text-stone-300 hover:bg-stone-700 hover:text-white transition-all"
               >
                 <Eye className="h-4 w-4 mr-2" />
                 전체 메모
@@ -432,7 +432,7 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
                 disabled={sp500Loading}
                 variant="outline"
                 size="sm"
-                className="bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white transition-all"
+                className="bg-stone-800 border-stone-700 text-stone-300 hover:bg-stone-700 hover:text-white transition-all"
               >
                 {sp500Loading ? <RefreshCw className="h-4 w-4 mr-2 animate-spin" /> : <BarChart3 className="h-4 w-4 mr-2" />}
                 S&P 500 비교
@@ -442,7 +442,7 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
                 onClick={() => setShowSP500(!showSP500)}
                 variant={showSP500 ? "secondary" : "outline"}
                 size="sm"
-                className={`transition-all ${showSP500 ? 'bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 border-amber-500/50' : 'bg-slate-800 border-slate-700 text-slate-400'}`}
+                className={`transition-all ${showSP500 ? 'bg-stone-500/10 text-stone-500 hover:bg-stone-500/20 border-stone-500/50' : 'bg-stone-800 border-stone-700 text-stone-400'}`}
               >
                 {showSP500 ? <Eye className="h-4 w-4 mr-2" /> : <EyeOff className="h-4 w-4 mr-2" />}
                 S&P 500 {showSP500 ? 'ON' : 'OFF'}
@@ -459,11 +459,11 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
           
           {showSP500 && (
             <>
-              <Badge variant="outline" className={`px-2 py-1 ${latestSP500Percentage >= 0 ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' : 'bg-orange-500/10 text-orange-400 border-orange-500/30'}`}>
+              <Badge variant="outline" className={`px-2 py-1 ${latestSP500Percentage >= 0 ? 'bg-stone-500/10 text-stone-400 border-stone-500/30' : 'bg-rose-500/10 text-rose-400 border-rose-500/30'}`}>
                 <BarChart3 className="h-3 w-3 mr-1" />
                 S&P 500: {latestSP500Percentage >= 0 ? '+' : ''}{latestSP500Percentage.toFixed(2)}%
               </Badge>
-              <Badge variant="outline" className={`px-2 py-1 ${alpha >= 0 ? 'bg-blue-500/10 text-blue-400 border-blue-500/30' : 'bg-slate-700 text-slate-400 border-slate-600'}`}>
+              <Badge variant="outline" className={`px-2 py-1 ${alpha >= 0 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-stone-700 text-stone-400 border-stone-600'}`}>
                 알파(α): {alpha >= 0 ? '+' : ''}{alpha.toFixed(2)}%p
               </Badge>
             </>
@@ -482,29 +482,21 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
         <div className="h-[300px] w-full mt-4 px-2">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={displayData} onClick={handleChartClick} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="colorAssets" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3}/>
-                  <stop offset="95%" stopColor="#3B82F6" stopOpacity={0}/>
-                </linearGradient>
-                <linearGradient id="colorSP500" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#F59E0B" stopOpacity={0.3}/>
-                  <stop offset="95%" stopColor="#F59E0B" stopOpacity={0}/>
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#292524" vertical={false} />
               <XAxis 
                 dataKey="date" 
-                stroke="#64748b"
+                stroke="#78716c"
                 fontSize={11}
+                tick={{ fill: '#78716c', fontFamily: 'IBM Plex Mono', fontSize: 11 }}
                 tickFormatter={(value) => new Date(value).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })}
                 tickMargin={10}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis 
-                stroke="#64748b"
+                stroke="#78716c"
                 fontSize={11}
+                tick={{ fill: '#78716c', fontFamily: 'IBM Plex Mono', fontSize: 11 }}
                 tickFormatter={(value) => {
                   if (showSP500 || showPercentageOnly) {
                     return `${value.toFixed(0)}%`;
@@ -520,7 +512,7 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
               />
               <Tooltip
                 content={<CustomTooltip />}
-                cursor={{ stroke: '#475569', strokeWidth: 1, strokeDasharray: '4 4' }}
+                cursor={{ stroke: '#57534e', strokeWidth: 1, strokeDasharray: '4 4' }}
                 active={isMobile ? Boolean(activeTooltip) : undefined}
                 payload={isMobile && activeTooltip ? [{ payload: activeTooltip }] : undefined}
                 label={isMobile ? activeTooltipLabel : undefined}
@@ -531,12 +523,12 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
               <Area
                 type="monotone"
                 dataKey={assetLineKey}
-                stroke="#3B82F6"
-                strokeWidth={3}
-                fillOpacity={1}
-                fill="url(#colorAssets)"
+                stroke="#34d399"
+                strokeWidth={2}
+                fillOpacity={0.08}
+                fill="#10b981"
                 name={assetLineName}
-                activeDot={{ r: 6, strokeWidth: 0, fill: '#60A5FA' }}
+                activeDot={{ r: 5, strokeWidth: 0, fill: '#4ade80' }}
                 dot={<CustomizedDot />}
               />
               
@@ -544,21 +536,21 @@ const AssetChangeChart: React.FC<AssetChangeChartProps> = ({
                 <Area
                   type="monotone"
                   dataKey="sp500Percentage"
-                  stroke="#F59E0B"
+                  stroke="#a8a29e"
                   strokeWidth={2}
                   strokeDasharray="4 4"
-                  fillOpacity={1}
-                  fill="url(#colorSP500)"
+                  fillOpacity={0}
+                  fill="transparent"
                   name="S&P 500"
-                  activeDot={{ r: 4, strokeWidth: 0, fill: '#FBBF24' }}
+                  activeDot={{ r: 4, strokeWidth: 0, fill: '#d6d3d1' }}
                 />
               )}
             </AreaChart>
           </ResponsiveContainer>
         </div>
         
-        <div className="p-4 text-center border-t border-slate-800/50 bg-slate-950/30">
-          <p className="text-xs text-slate-500">
+        <div className="border-t border-stone-800/80 bg-[#080d0a] p-3 text-center">
+          <p className="text-xs text-stone-500">
             💡 차트의 포인트를 클릭하면 해당 날짜의 일지로 이동합니다.
           </p>
         </div>

@@ -633,13 +633,13 @@ function MarketAnalysisPage() {
                     </CardHeader>
                     <CardContent>
                       {watchlistError ? (
-                        <div className="mb-4 rounded-2xl border border-amber-300/20 bg-amber-400/10 px-4 py-3 text-sm leading-6 text-amber-100/88">
+                        <div className="mb-4 rounded-2xl border border-green-300/20 bg-green-400/10 px-4 py-3 text-sm leading-6 text-green-100/88">
                           상시 watchlist를 불러오지 못해 현재는 오늘 리포트 기준으로 표시합니다.
                         </div>
                       ) : null}
 
                       {liveRefreshError ? (
-                        <div className="mb-4 rounded-2xl border border-amber-300/20 bg-amber-400/10 px-4 py-3 text-sm leading-6 text-amber-100/88">
+                        <div className="mb-4 rounded-2xl border border-green-300/20 bg-green-400/10 px-4 py-3 text-sm leading-6 text-green-100/88">
                           {liveRefreshError}
                         </div>
                       ) : null}
@@ -848,7 +848,7 @@ function MarketAnalysisPage() {
                   ) : null}
 
                   {watchlistError ? (
-                    <div className="rounded-2xl border border-amber-300/20 bg-amber-400/10 px-4 py-3 text-sm leading-6 text-amber-100/88">
+                    <div className="rounded-2xl border border-green-300/20 bg-green-400/10 px-4 py-3 text-sm leading-6 text-green-100/88">
                       {watchlistError}
                     </div>
                   ) : null}

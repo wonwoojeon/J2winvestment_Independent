@@ -131,52 +131,52 @@ export const UserAssetChart: React.FC<UserAssetChartProps> = ({
   };
 
   return (
-    <div className="min-h-screen text-white">
+    <div className="min-h-screen bg-[#080c09] font-sans text-stone-100">
       <div className="container mx-auto max-w-6xl px-3 sm:px-4 space-y-4 sm:space-y-6">
-        <div className="glass-panel bg-slate-950/45 px-3 sm:px-4 py-3 sm:py-4">
-          <div className="flex items-start justify-between gap-3">
+        <div className="terminal-panel border-stone-800 bg-[#0c120e] px-3 py-3 sm:px-4">
+          <div className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:items-start min-[420px]:justify-between">
             <div className="space-y-2">
               <Button
                 onClick={onBack}
                 variant="ghost"
                 size="sm"
-                className="h-10 rounded-xl border border-slate-700 bg-slate-900/90 text-slate-100 hover:bg-slate-800 hover:text-white w-fit px-3 shadow-sm"
+                className="h-10 w-fit rounded-md border border-stone-700 bg-[#101711] px-3 text-stone-100 shadow-none hover:border-emerald-700 hover:bg-[#142019] hover:text-emerald-200"
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 돌아가기
               </Button>
-              <div className="flex items-center gap-2 text-sm text-slate-200">
-                <User className="h-4 w-4 text-cyan-300" />
+              <div className="flex items-center gap-2 text-sm text-stone-200">
+                <User className="h-4 w-4 text-emerald-300" />
                 <span className="font-semibold">{userProfile?.nickname || '공개 사용자'}</span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-300/70">
+              <p className="text-xs sm:text-sm text-stone-300/70">
                 공개 계정의 투두, 리스크 스냅샷, 최근 일지를 확인할 수 있습니다.
               </p>
             </div>
-            <div className="flex flex-col items-end gap-1">
-              <Badge variant="outline" className="border-cyan-300/40 text-cyan-200 bg-cyan-500/10">
+            <div className="flex flex-col items-start gap-1 min-[420px]:items-end">
+              <Badge variant="outline" className="border-emerald-300/40 text-emerald-200 bg-emerald-500/10">
                 @{userProfile?.nickname || 'public'}
               </Badge>
-              <span className="text-[11px] sm:text-xs text-slate-400">ID {shortUserId}</span>
+              <span className="font-mono text-[11px] tabular-nums text-stone-400 sm:text-xs">ID {shortUserId}</span>
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)] gap-4 sm:gap-6 lg:items-start">
           <DashboardTodoList userId={userProfile?.user_id} readOnly />
-          <div className="glass-panel bg-slate-950/40 px-4 py-4 space-y-3">
-            <div className="text-xs uppercase tracking-[0.3em] text-indigo-200/70">Public Profile</div>
-            <div className="text-lg font-semibold text-slate-100">
+          <div className="terminal-panel space-y-3 border-stone-800 bg-[#0c120e] px-3 py-3">
+            <div className="text-xs uppercase tracking-[0.3em] text-emerald-200/70">Public Profile</div>
+            <div className="text-base font-semibold text-stone-100">
               {userProfile?.nickname || '공개 사용자'}
             </div>
-            <div className="space-y-2 text-sm text-slate-300/80">
+            <div className="space-y-2 text-sm text-stone-300/80">
               <div className="flex items-center justify-between">
                 <span>일지 수</span>
-                <span className="font-medium text-slate-100">{journals.length}개</span>
+                <span className="font-mono font-medium tabular-nums text-emerald-300">{journals.length}개</span>
               </div>
               <div className="flex items-center justify-between">
                 <span>최근 자산</span>
-                <span className="font-medium text-slate-100">
+                <span className="font-mono font-medium tabular-nums text-emerald-300">
                   {formatCurrency((latestJournal?.totalAssets || userProfile?.latest_assets || 0))}
                 </span>
               </div>
@@ -185,7 +185,7 @@ export const UserAssetChart: React.FC<UserAssetChartProps> = ({
         </div>
 
         {error && (
-          <Card className="bg-slate-900 border-slate-800">
+          <Card className="rounded-lg border border-stone-800 bg-[#0c120e] shadow-none">
             <CardContent className="p-4 text-sm text-rose-400">{error}</CardContent>
           </Card>
         )}
@@ -207,63 +207,63 @@ export const UserAssetChart: React.FC<UserAssetChartProps> = ({
         <ScenarioTracker userId={userProfile?.user_id} readOnly />
 
         {loadingDetail && (
-          <div className="text-xs text-slate-500 text-center">상세 일지를 불러오는 중...</div>
+          <div className="text-xs text-stone-500 text-center">상세 일지를 불러오는 중...</div>
         )}
 
         <div className="space-y-3 sm:space-y-4">
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2 font-display">
-              <Calendar className="h-5 w-5 text-cyan-300" />
+            <h2 className="flex items-center gap-2 font-display text-base font-semibold text-stone-100">
+              <Calendar className="h-5 w-5 text-emerald-300" />
               최근 투자일지
             </h2>
-            <Badge variant="secondary" className="bg-white/10 text-slate-200/70 border border-white/10">
-              총 {journals.length}개
+            <Badge variant="secondary" className="rounded-md border border-stone-700 bg-stone-900/60 font-sans text-stone-300">
+              총 <span className="font-mono tabular-nums text-emerald-300">{journals.length}</span>개
             </Badge>
           </div>
 
           {loadingJournals ? (
-            <Card className="border-white/10 bg-white/5">
-              <CardContent className="py-8 text-center text-sm text-slate-400">일지 불러오는 중...</CardContent>
+            <Card className="rounded-lg border border-stone-800 bg-[#0c120e] shadow-none">
+              <CardContent className="py-8 text-center text-sm text-stone-400">일지 불러오는 중...</CardContent>
             </Card>
           ) : journals.length === 0 ? (
-            <Card className="border-white/15 border-dashed bg-white/5">
-              <CardContent className="py-10 text-center text-sm text-slate-300/70">공개된 일지가 없습니다.</CardContent>
+            <Card className="rounded-lg border border-dashed border-stone-700 bg-[#0c120e] shadow-none">
+              <CardContent className="py-10 text-center text-sm text-stone-300/70">공개된 일지가 없습니다.</CardContent>
             </Card>
           ) : (
-            <ScrollArea className="h-[420px] rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl p-4">
+            <ScrollArea className="h-[420px] rounded-lg border border-stone-800 bg-[#0c120e] p-3">
               <div className="space-y-3">
                 {journals.map((journal) => (
                   <div
                     key={journal.id}
                     onClick={() => onJournalClick(journal)}
-                    className="group bg-white/5 border border-white/10 hover:border-cyan-300/40 rounded-2xl p-4 cursor-pointer transition-all hover:shadow-lg hover:shadow-cyan-500/10 hover:-translate-y-0.5 relative overflow-hidden backdrop-blur-xl"
+                    className="group relative cursor-pointer overflow-hidden rounded-md border border-stone-800 bg-[#080d0a] p-3 transition-colors hover:border-emerald-700 hover:bg-[#101711]"
                   >
-                    <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-cyan-400 to-blue-500 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <div className="absolute left-0 top-0 h-full w-0.5 bg-emerald-500 opacity-0 transition-opacity group-hover:opacity-100" />
                     <div className="flex flex-col sm:flex-row gap-3 justify-between">
                       <div className="space-y-2 flex-1">
                         <div className="flex items-center gap-3">
-                          <span className="text-lg font-bold text-slate-100 font-mono">
+                          <span className="font-mono text-base font-semibold tabular-nums text-emerald-300">
                             {formatDate(journal.date)}
                           </span>
                           {journal.psychologyCheck && (
                             <Badge variant="outline" className={`text-xs ${
                               journal.psychologyCheck.fearGreedIndex > 75 ? 'border-red-500/50 text-red-400' :
                               journal.psychologyCheck.fearGreedIndex < 25 ? 'border-blue-500/50 text-blue-400' :
-                              'border-yellow-400/50 text-yellow-300'
+                              'border-stone-400/50 text-stone-300'
                             }`}>
                               F&G: {journal.psychologyCheck.fearGreedIndex}
                             </Badge>
                           )}
                         </div>
-                        <div className="text-sm text-slate-300">
-                          총자산: {formatCurrency(journal.totalAssets || 0)}
+                        <div className="text-sm text-stone-300">
+                          총자산: <span className="font-mono text-base tabular-nums text-stone-200">{formatCurrency(journal.totalAssets || 0)}</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="text-slate-200/70 hover:text-cyan-300 hover:bg-cyan-500/10"
+                          className="text-stone-200/70 hover:text-emerald-300 hover:bg-emerald-500/10"
                         >
                           <Eye className="h-4 w-4 mr-2" />
                           보기

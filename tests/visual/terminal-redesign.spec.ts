@@ -158,3 +158,51 @@ test('logged-out terminal landing exposes working navigation', async ({ page }, 
   await page.screenshot({ path: testInfo.outputPath('market-analysis-desktop.png'), fullPage: true, animations: 'disabled' });
   expect(runtime.errors).toEqual([]);
 });
+
+
+test('scripture feed scrolls continuously and supports pause and reduced motion', async ({ page }, testInfo) => {
+  const runtime = await mockRuntime(page, false);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const ticker = page.getByTestId('dashboard-verse-ticker');
+  const track = ticker.locator('.scripture-ticker-track');
+  await expect(track).toBeVisible();
+  await expect(track.locator(':scope > div')).toHaveCount(2);
+  await expect(ticker.locator('path[d="M10 1v24 M3 8h14"]').first()).toBeVisible();
+  const animationName = await track.evaluate((element) => getComputedStyle(element).animationName);
+  expect(animationName).toBe('scripture-ticker-scroll');
+  const before = await track.evaluate((element) => getComputedStyle(element).transform);
+  await page.waitForTimeout(500);
+  const after = await track.evaluate((element) => getComputedStyle(element).transform);
+  expect(after).not.toBe(before);
+  await ticker.screenshot({ path: testInfo.outputPath('scripture-feed.png'), animations: 'allow' });
+
+  await page.getByRole('button', { name: '성경구절 전광판 일시정지' }).click();
+  await expect(page.getByRole('button', { name: '성경구절 전광판 재생' })).toHaveAttribute('aria-pressed', 'true');
+  const pausedBefore = await track.evaluate((element) => getComputedStyle(element).transform);
+  await page.waitForTimeout(300);
+  const pausedAfter = await track.evaluate((element) => getComputedStyle(element).transform);
+  expect(pausedAfter).toBe(pausedBefore);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await track.evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
+  expect(runtime.errors).toEqual([]);
+});
+
+for (const viewport of [
+  { name: 'desktop', width: 1440, height: 1000 },
+  { name: 'mobile', width: 375, height: 812 },
+]) {
+  test(`journal reading view matches the terminal on ${viewport.name}`, async ({ page }, testInfo) => {
+    const runtime = await mockRuntime(page);
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: /일지 보기/ }).first().click();
+    await expect(page.getByRole('heading', { name: /투자일지$/ })).toBeVisible();
+    await expect(page.getByText('자산 현황', { exact: true })).toBeVisible();
+    await expect(page.getByText('글자 크기', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`journal-detail-${viewport.name}.png`), fullPage: true, animations: 'disabled' });
+    expect(runtime.errors).toEqual([]);
+  });
+}

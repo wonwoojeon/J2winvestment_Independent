@@ -261,15 +261,15 @@ export const DashboardTodoList: React.FC<DashboardTodoListProps> = ({ userId, re
   };
 
   return (
-    <div className="glass-panel bg-slate-950/40">
-      <div className="flex items-center justify-between px-4 py-3">
-        <div className="flex items-center gap-2">
+    <div className="terminal-panel border-stone-800 bg-[#0c120e]">
+      <div className="flex flex-col gap-2 px-3 py-3 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-          <span className="text-slate-100 font-semibold">To do List</span>
-          {loading && <span className="text-xs text-slate-300/60">동기화 중...</span>}
+          <span className="text-base font-semibold text-stone-100">To do List</span>
+          {loading && <span className="text-xs text-stone-300/60">동기화 중...</span>}
           {syncError && <span className="text-xs text-rose-300">{syncError}</span>}
-          <span className="text-xs text-slate-300/70">
-            진행 {activeItems.length} · 완료 {completedItems.length}
+          <span className="text-xs text-stone-300/70">
+            진행 <span className="font-mono tabular-nums text-emerald-300">{activeItems.length}</span> · 완료 <span className="font-mono tabular-nums text-emerald-300">{completedItems.length}</span>
           </span>
         </div>
         <div className="flex items-center gap-1">
@@ -278,7 +278,8 @@ export const DashboardTodoList: React.FC<DashboardTodoListProps> = ({ userId, re
               type="button"
               variant="ghost"
               size="icon"
-              className="text-slate-300 hover:bg-slate-800"
+              className="rounded-md text-stone-300 hover:bg-emerald-950/30 hover:text-emerald-200"
+              aria-label="할 일 추가"
               onClick={() => {
                 setIsOpen(true);
                 setShowInput(true);
@@ -291,7 +292,7 @@ export const DashboardTodoList: React.FC<DashboardTodoListProps> = ({ userId, re
             type="button"
             variant="ghost"
             size="sm"
-            className="text-slate-300 hover:text-white hover:bg-slate-800"
+            className="text-stone-300 hover:text-white hover:bg-stone-800"
             onClick={() => setIsOpen((prev) => !prev)}
           >
             {isOpen ? '접기' : '펼치기'}
@@ -303,7 +304,7 @@ export const DashboardTodoList: React.FC<DashboardTodoListProps> = ({ userId, re
       {isOpen && (
         <div className="px-4 pb-4 space-y-3">
           {!readOnly && showInput && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Input
                 ref={inputRef}
                 value={inputValue}
@@ -318,7 +319,7 @@ export const DashboardTodoList: React.FC<DashboardTodoListProps> = ({ userId, re
                   }
                 }}
                 placeholder="할 일을 입력하세요"
-                className="bg-slate-800 border-slate-700 text-white"
+                className="border-stone-700 bg-[#101711] text-base text-white"
               />
               <Button
                 type="button"
@@ -332,22 +333,22 @@ export const DashboardTodoList: React.FC<DashboardTodoListProps> = ({ userId, re
 
           <div className="space-y-2">
             {activeItems.length === 0 ? (
-              <div className="text-sm text-slate-500">지금은 할 일이 없어요.</div>
+              <div className="text-sm text-stone-500">지금은 할 일이 없어요.</div>
             ) : (
               activeItems.map((item) => (
                 <label
                   key={item.id}
-                  className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-slate-200"
+                  className="flex flex-wrap items-center gap-2 rounded-md border border-stone-800 bg-[#080d0a] px-3 py-2 text-base text-stone-200"
                 >
                   <input
                     type="checkbox"
                     checked={Boolean(item.completedAt)}
                     onChange={(e) => handleToggleComplete(item.id, e.target.checked)}
                     disabled={readOnly}
-                    className="h-4 w-4 rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500/50"
+                    className="h-4 w-4 rounded border-stone-600 bg-stone-800 text-emerald-500 focus:ring-emerald-500/50"
                   />
-                  <span className="flex-1">{item.text}</span>
-                  <span className="text-xs text-slate-500">
+                  <span className="min-w-0 flex-1 break-words">{item.text}</span>
+                  <span className="ml-auto font-mono text-xs tabular-nums text-stone-500">
                     {formatTodoDate(item.createdAt)}
                   </span>
                 </label>
@@ -355,10 +356,10 @@ export const DashboardTodoList: React.FC<DashboardTodoListProps> = ({ userId, re
             )}
           </div>
 
-          <div className="border-t border-slate-800 pt-2">
+          <div className="border-t border-stone-800 pt-2">
             <button
               type="button"
-              className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-200"
+              className="flex items-center gap-2 text-sm text-stone-400 hover:text-stone-200"
               onClick={() => setCompletedOpen((prev) => !prev)}
             >
               완료 목록 {completedItems.length}개
@@ -368,26 +369,26 @@ export const DashboardTodoList: React.FC<DashboardTodoListProps> = ({ userId, re
             {completedOpen && (
               <div className="mt-3 space-y-2">
                 {completedItems.length === 0 ? (
-                  <div className="text-sm text-slate-500">완료된 항목이 없습니다.</div>
+                  <div className="text-sm text-stone-500">완료된 항목이 없습니다.</div>
                 ) : (
                   completedItems.map((item) => (
                     <div
                       key={item.id}
-                      className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-slate-400"
+                      className="rounded-md border border-stone-800 bg-[#080d0a] px-3 py-2 text-base text-stone-400"
                     >
                       {editingId === item.id && !readOnly ? (
                         <div className="space-y-2">
                           <Input
                             value={editText}
                             onChange={(e) => setEditText(e.target.value)}
-                            className="bg-slate-800 border-slate-700 text-white"
+                            className="border-stone-700 bg-[#101711] text-base text-white"
                           />
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Input
                               type="date"
                               value={editDate}
                               onChange={(e) => setEditDate(e.target.value)}
-                              className="bg-slate-800 border-slate-700 text-white"
+                              className="border-stone-700 bg-[#101711] text-base text-white"
                             />
                             <Button
                               type="button"
@@ -399,7 +400,7 @@ export const DashboardTodoList: React.FC<DashboardTodoListProps> = ({ userId, re
                             <Button
                               type="button"
                               variant="outline"
-                              className="border-slate-700 text-slate-300 hover:bg-slate-800"
+                              className="border-stone-700 text-stone-300 hover:bg-stone-800"
                               onClick={() => setEditingId(null)}
                             >
                               취소
@@ -424,8 +425,8 @@ export const DashboardTodoList: React.FC<DashboardTodoListProps> = ({ userId, re
                         >
                           <span className="flex-1 line-through">{item.text}</span>
                           {item.completedAt && (
-                            <span className="text-xs text-slate-500">
-                              완료 {formatTodoDate(item.completedAt)}
+                            <span className="shrink-0 text-xs text-stone-500">
+                              완료 <span className="font-mono tabular-nums">{formatTodoDate(item.completedAt)}</span>
                             </span>
                           )}
                         </button>

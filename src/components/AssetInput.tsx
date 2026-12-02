@@ -34,10 +34,10 @@ type QuoteStatus = {
 };
 
 const inputClassName =
-  'h-11 min-w-0 border-slate-700 bg-slate-900 text-sm text-slate-100 placeholder:text-slate-500 focus-visible:border-amber-500 focus-visible:ring-amber-500/20';
+  'h-11 min-w-0 border-slate-700 bg-slate-900 text-sm text-slate-100 placeholder:text-slate-500 focus-visible:border-green-500 focus-visible:ring-green-500/20';
 const numberInputClassName = `${inputClassName} font-mono tabular-nums`;
 const iconButtonClassName =
-  'h-11 w-11 shrink-0 border-slate-700 p-0 text-slate-300 hover:border-amber-500/70 hover:bg-slate-800 hover:text-amber-400';
+  'h-11 w-11 shrink-0 border-slate-700 p-0 text-slate-300 hover:border-green-500/70 hover:bg-slate-800 hover:text-green-400';
 
 export const AssetInput = ({
   title,
@@ -263,13 +263,13 @@ export const AssetInput = ({
   return (
     <Card className="terminal-panel text-slate-100">
       <CardHeader className="flex flex-row items-center justify-between border-b border-slate-800 p-4 sm:p-5">
-        <CardTitle className="text-base font-medium text-slate-100 sm:text-lg">{title}</CardTitle>
+        <CardTitle className="text-sm font-medium text-slate-100 sm:text-base">{title}</CardTitle>
         <Button
           onClick={addStock}
           type="button"
           size="sm"
           variant="outline"
-          className="min-h-11 gap-1 border-slate-700 px-3 text-slate-300 hover:border-amber-500/70 hover:bg-slate-800 hover:text-amber-400"
+          className="min-h-11 gap-1 border-slate-700 px-3 text-slate-300 hover:border-green-500/70 hover:bg-slate-800 hover:text-green-400"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           추가
@@ -351,7 +351,7 @@ export const AssetInput = ({
                       title="해당 날짜 종가 불러오기"
                     >
                       {isLoading ? (
-                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-500 border-t-amber-400" aria-hidden="true" />
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-500 border-t-green-400" aria-hidden="true" />
                       ) : (
                         <Calculator className="h-4 w-4" aria-hidden="true" />
                       )}
@@ -382,10 +382,10 @@ export const AssetInput = ({
                 </div>
               </div>
               <div className="mt-2 min-h-4 text-xs" aria-live="polite" aria-atomic="true">
-                {isLoading && <span className="text-amber-400">시세 조회 중...</span>}
+                {isLoading && <span className="text-green-400">시세 조회 중...</span>}
                 {!isLoading && status?.error && <span className="text-rose-400">{status.error}</span>}
                 {!isLoading && !status?.error && showPreviousTradingDay && (
-                  <span className="text-amber-400">직전 거래일 {status?.effectiveDate}</span>
+                  <span className="text-green-400">직전 거래일 {status?.effectiveDate}</span>
                 )}
               </div>
             </div>
@@ -400,7 +400,7 @@ export const AssetInput = ({
           <div className="border-t border-slate-800 pt-3">
             <div className="flex items-center justify-between font-semibold text-slate-100">
               <span>소계</span>
-              <span className="font-mono tabular-nums text-amber-400">
+              <span className="font-mono tabular-nums text-green-400">
                 {stocks.reduce((sum, stock) => sum + ((stock.price || 0) * stock.quantity), 0).toLocaleString()}
                 {currency}
               </span>

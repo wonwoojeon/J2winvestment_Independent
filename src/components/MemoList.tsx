@@ -17,34 +17,34 @@ export const MemoList: React.FC<MemoListProps> = ({ journals, onBack, onJournalC
   const memoJournals = journals.filter(j => getMemoText(j.memo) || j.marketIssues);
 
   return (
-    <div className="container mx-auto p-4 max-w-4xl">
+    <div className="container mx-auto max-w-4xl p-2 sm:p-4">
       <Button 
         variant="ghost" 
         onClick={onBack}
-        className="mb-4 text-slate-400 hover:text-white pl-0"
+        className="mb-3 pl-0 text-stone-400 hover:bg-emerald-950/30 hover:text-emerald-200"
       >
         <ArrowLeft className="h-4 w-4 mr-2" />
         돌아가기
       </Button>
 
-      <Card className="bg-slate-900 border-slate-800 shadow-xl">
-        <CardHeader className="border-b border-slate-800 bg-slate-950/50">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-slate-100 flex items-center gap-2">
-              <MessageSquare className="h-5 w-5 text-blue-500" />
+      <Card className="rounded-lg border border-stone-800 bg-[#0c120e] shadow-none">
+        <CardHeader className="border-b border-stone-800 bg-[#101711] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="flex items-center gap-2 text-base text-stone-100">
+              <MessageSquare className="h-5 w-5 text-emerald-500" />
               투자 메모 전체보기
             </CardTitle>
-            <span className="text-sm text-slate-500">
-              총 {memoJournals.length}개의 기록
+            <span className="text-sm text-stone-500">
+              총 <span className="font-mono tabular-nums text-emerald-300">{memoJournals.length}</span>개의 기록
             </span>
           </div>
         </CardHeader>
         <CardContent className="p-0">
           <ScrollArea className="h-[calc(100vh-250px)]">
-            <div className="divide-y divide-slate-800">
+            <div className="divide-y divide-stone-800">
               {memoJournals.length === 0 ? (
-                <div className="py-20 text-center text-slate-500 flex flex-col items-center gap-4">
-                  <div className="w-16 h-16 bg-slate-800/50 rounded-full flex items-center justify-center">
+                <div className="py-20 text-center text-stone-500 flex flex-col items-center gap-4">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-md border border-stone-800 bg-[#080d0a]">
                     <MessageSquare className="h-8 w-8 opacity-20" />
                   </div>
                   <p>작성된 메모가 없습니다.</p>
@@ -56,13 +56,13 @@ export const MemoList: React.FC<MemoListProps> = ({ journals, onBack, onJournalC
                   return (
                   <div 
                     key={journal.id} 
-                    className="p-6 hover:bg-slate-800/30 transition-colors cursor-pointer group"
+                    className="group cursor-pointer p-3 transition-colors hover:bg-[#101711] sm:p-4"
                     onClick={() => onJournalClick(journal)}
                   >
                     <div className="flex items-center gap-3 mb-4">
-                      <div className="flex items-center gap-2 bg-slate-800/50 px-3 py-1 rounded-full border border-slate-700/50">
-                        <Calendar className="h-3.5 w-3.5 text-blue-400" />
-                        <span className="text-slate-300 font-mono text-sm">
+                      <div className="flex items-center gap-2 rounded-md border border-stone-700 bg-[#080d0a] px-3 py-1">
+                        <Calendar className="h-3.5 w-3.5 text-emerald-400" />
+                        <span className="text-stone-300 font-mono text-sm">
                           {new Date(journal.date).toLocaleDateString('ko-KR', { 
                             year: 'numeric', 
                             month: 'long', 
@@ -71,32 +71,32 @@ export const MemoList: React.FC<MemoListProps> = ({ journals, onBack, onJournalC
                           })}
                         </span>
                       </div>
-                      <div className="flex-1 h-px bg-slate-800/50 group-hover:bg-slate-700/50 transition-colors" />
+                      <div className="flex-1 h-px bg-stone-800/50 group-hover:bg-stone-700/50 transition-colors" />
                     </div>
                     
                     <div className="grid gap-4 md:grid-cols-2">
                       {memoText && (
-                        <div className={`bg-slate-950/50 p-4 rounded-xl border border-slate-800/50 hover:border-blue-500/20 transition-colors ${!journal.marketIssues ? 'md:col-span-2' : ''}`}>
+                        <div className={`rounded-md border border-stone-800 bg-[#080d0a] p-3 hover:border-emerald-700 transition-colors ${!journal.marketIssues ? 'md:col-span-2' : ''}`}>
                           <div className="flex items-center gap-2 mb-3">
-                            <Quote className="h-4 w-4 text-blue-500 opacity-50" />
-                            <span className="text-xs font-bold text-blue-400 uppercase tracking-wider">My Memo</span>
+                            <Quote className="h-4 w-4 text-emerald-500 opacity-50" />
+                            <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">My Memo</span>
                           </div>
                           {importantTag && (
-                            <div className="text-amber-300 text-xs font-semibold mb-2">#{importantTag}</div>
+                            <div className="text-emerald-300 text-xs font-semibold mb-2">#{importantTag}</div>
                           )}
-                          <p className="text-slate-300 whitespace-pre-wrap leading-relaxed text-sm">
+                          <p className="whitespace-pre-wrap break-words text-base leading-7 text-stone-300">
                             {memoText}
                           </p>
                         </div>
                       )}
                       
                       {journal.marketIssues && (
-                        <div className={`bg-slate-950/50 p-4 rounded-xl border border-slate-800/50 hover:border-amber-500/20 transition-colors ${!memoText ? 'md:col-span-2' : ''}`}>
+                        <div className={`rounded-md border border-stone-800 bg-[#080d0a] p-3 hover:border-emerald-700 transition-colors ${!memoText ? 'md:col-span-2' : ''}`}>
                           <div className="flex items-center gap-2 mb-3">
-                            <Quote className="h-4 w-4 text-amber-500 opacity-50" />
-                            <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">Market Issues</span>
+                            <Quote className="h-4 w-4 text-emerald-500 opacity-50" />
+                            <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Market Issues</span>
                           </div>
-                          <p className="text-slate-300 whitespace-pre-wrap leading-relaxed text-sm">
+                          <p className="whitespace-pre-wrap break-words text-base leading-7 text-stone-300">
                             {journal.marketIssues}
                           </p>
                         </div>

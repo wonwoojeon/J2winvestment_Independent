@@ -101,7 +101,7 @@ export function JournalList({
           className,
         )}
       >
-        <CalendarDays className="mx-auto h-10 w-10 text-amber-400" aria-hidden="true" />
+        <CalendarDays className="mx-auto h-10 w-10 text-green-400" aria-hidden="true" />
         <h2 className="mt-4 text-lg font-semibold">아직 작성된 일지가 없습니다</h2>
         <p className="mt-2 break-words text-sm leading-6 text-zinc-400">
           첫 투자 일지를 기록하고 자산과 심리 지표의 변화를 추적해 보세요.
@@ -109,7 +109,7 @@ export function JournalList({
         <Button
           type="button"
           onClick={onCreate}
-          className="mt-6 h-11 rounded-md bg-amber-400 px-5 text-zinc-950 hover:bg-amber-300 focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b0c]"
+          className="mt-6 h-11 rounded-md bg-green-400 px-5 text-zinc-950 hover:bg-green-300 focus-visible:ring-green-400 focus-visible:ring-offset-[#0b0b0c]"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           첫 일지 작성
@@ -128,7 +128,7 @@ export function JournalList({
         <Button
           type="button"
           onClick={onCreate}
-          className="h-11 shrink-0 rounded-md bg-amber-400 px-4 text-zinc-950 hover:bg-amber-300 focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b0c]"
+          className="h-11 shrink-0 rounded-md bg-green-400 px-4 text-zinc-950 hover:bg-green-300 focus-visible:ring-green-400 focus-visible:ring-offset-[#0b0b0c]"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           새 일지
@@ -147,7 +147,7 @@ export function JournalList({
                 type="button"
                 onClick={() => onJournalClick(journal)}
                 aria-label={`${dateLabel} 일지 보기`}
-                className="block min-h-11 w-full min-w-0 p-4 text-left transition-colors hover:bg-[#141416] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400"
+                className="block min-h-11 w-full min-w-0 p-4 text-left transition-colors hover:bg-[#141416] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-400"
               >
                 <div className="flex min-w-0 items-start justify-between gap-3">
                   <time dateTime={journal.date} className="min-w-0 break-words text-sm font-medium tabular-nums text-zinc-100">
@@ -187,7 +187,7 @@ export function JournalList({
                   type="button"
                   onClick={() => onEdit(journal)}
                   aria-label={`${dateLabel} 일지 수정`}
-                  className="inline-flex h-11 min-w-0 items-center justify-center gap-2 border-r border-zinc-800 text-sm text-zinc-300 transition-colors hover:bg-[#141416] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-amber-400"
+                  className="inline-flex h-11 min-w-0 items-center justify-center gap-2 border-r border-zinc-800 text-sm text-zinc-300 transition-colors hover:bg-[#141416] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-400"
                 >
                   <Pencil className="h-4 w-4 shrink-0" aria-hidden="true" />
                   수정
@@ -240,7 +240,7 @@ export function JournalList({
                     <button
                       type="button"
                       onClick={() => onJournalClick(journal)}
-                      className="inline-flex min-h-11 max-w-full items-center rounded-md text-left font-medium text-zinc-200 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                      className="inline-flex min-h-11 max-w-full items-center rounded-md text-left font-medium text-zinc-200 hover:text-green-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400"
                     >
                       <time dateTime={journal.date} className="truncate tabular-nums">{dateLabel}</time>
                     </button>
@@ -264,7 +264,7 @@ export function JournalList({
                         onClick={() => onJournalClick(journal)}
                         aria-label={`${dateLabel} 일지 보기`}
                         title="일지 보기"
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-[#1c1c1f] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-[#1c1c1f] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400"
                       >
                         <Eye className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -273,7 +273,7 @@ export function JournalList({
                         onClick={() => onEdit(journal)}
                         aria-label={`${dateLabel} 일지 수정`}
                         title="일지 수정"
-                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-[#1c1c1f] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-[#1c1c1f] hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400"
                       >
                         <Pencil className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -304,7 +304,7 @@ export function JournalList({
             type="button"
             variant="outline"
             onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-            className="h-11 rounded-md border-zinc-700 bg-[#111113] px-5 text-zinc-200 hover:bg-[#1c1c1f] hover:text-zinc-100 focus-visible:ring-amber-400 focus-visible:ring-offset-[#0b0b0c]"
+            className="h-11 rounded-md border-zinc-700 bg-[#111113] px-5 text-zinc-200 hover:bg-[#1c1c1f] hover:text-zinc-100 focus-visible:ring-green-400 focus-visible:ring-offset-[#0b0b0c]"
           >
             <ChevronDown className="h-4 w-4" aria-hidden="true" />
             더 보기

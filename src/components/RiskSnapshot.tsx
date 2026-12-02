@@ -18,10 +18,10 @@ const formatPercent = (value: number) => `${value.toFixed(1)}%`;
 
 const getFearGreedLabel = (value: number) => {
   if (value >= 75) return { text: '극탐욕', color: 'text-rose-400' };
-  if (value >= 55) return { text: '탐욕', color: 'text-orange-400' };
-  if (value >= 45) return { text: '중립', color: 'text-yellow-400' };
+  if (value >= 55) return { text: '탐욕', color: 'text-emerald-400' };
+  if (value >= 45) return { text: '중립', color: 'text-stone-400' };
   if (value >= 25) return { text: '공포', color: 'text-blue-400' };
-  return { text: '극공포', color: 'text-purple-400' };
+  return { text: '극공포', color: 'text-blue-400' };
 };
 
 export const RiskSnapshot: React.FC<RiskSnapshotProps> = ({ journal, exchangeRate, hideAssetAmounts, extraContent }) => {
@@ -29,14 +29,14 @@ export const RiskSnapshot: React.FC<RiskSnapshotProps> = ({ journal, exchangeRat
 
   if (!journal) {
     return (
-      <Card className="terminal-panel">
-        <CardHeader>
-          <CardTitle className="text-slate-100 flex items-center gap-2">
-            <Layers className="h-5 w-5 text-blue-500" />
+      <Card className="terminal-panel border-stone-800 bg-[#0c120e]">
+        <CardHeader className="px-3 py-3">
+          <CardTitle className="flex items-center gap-2 text-base text-stone-100">
+            <Layers className="h-5 w-5 text-emerald-400" />
             리스크 스냅샷
           </CardTitle>
         </CardHeader>
-        <CardContent className="text-sm text-slate-500">
+        <CardContent className="text-sm text-stone-500">
           최근 일지를 작성하면 리스크 스냅샷이 표시됩니다.
         </CardContent>
       </Card>
@@ -82,18 +82,18 @@ export const RiskSnapshot: React.FC<RiskSnapshotProps> = ({ journal, exchangeRat
   const isMacroDataMissing = !dxyValue || !us10yValue;
 
   return (
-    <Card className="terminal-panel">
-      <CardHeader className="border-b border-slate-800/50 px-5 py-4 space-y-0">
+    <Card className="terminal-panel border-stone-800 bg-[#0c120e]">
+      <CardHeader className="space-y-0 border-b border-stone-800/80 bg-[#101711] px-3 py-3">
         <div className="flex items-center justify-between gap-3 min-h-[44px]">
-          <CardTitle className="text-slate-100 flex items-center gap-2 leading-tight">
-            <Layers className="h-5 w-5 text-blue-500" />
+          <CardTitle className="flex items-center gap-2 text-base text-stone-100 leading-tight">
+            <Layers className="h-5 w-5 text-emerald-400" />
             리스크 스냅샷
           </CardTitle>
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-9 px-3 text-slate-300 hover:text-white hover:bg-slate-800"
+            className="h-9 px-3 text-stone-300 hover:text-white hover:bg-stone-800"
             onClick={() => setIsExpanded((prev) => !prev)}
           >
             {isExpanded ? (
@@ -111,40 +111,40 @@ export const RiskSnapshot: React.FC<RiskSnapshotProps> = ({ journal, exchangeRat
         </div>
       </CardHeader>
       {isExpanded && (
-        <CardContent className="pt-4 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="bg-slate-950/40 border border-slate-800 rounded-lg p-3">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
+        <CardContent className="space-y-3 pt-3">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
+            <div className="rounded-md border border-stone-800 bg-[#080d0a] p-3">
+              <div className="flex items-center gap-2 text-xs text-stone-400">
                 <Wallet className="h-4 w-4 text-emerald-400" />
                 보유 현금
               </div>
-              <div className="mt-2 text-lg font-semibold text-slate-100">
+              <div className="mt-2 font-mono text-lg font-semibold tabular-nums text-emerald-300">
                 {hideAssetAmounts ? '비공개' : formatKoreanCurrency(cashTotal)}
               </div>
-              <div className="text-xs text-slate-500 mt-1">
-                현금 비중 {formatPercent(cashRatio)}
+              <div className="text-xs text-stone-500 mt-1">
+                현금 비중 <span className="font-mono tabular-nums text-stone-400">{formatPercent(cashRatio)}</span>
               </div>
             </div>
 
-            <div className="bg-slate-950/40 border border-slate-800 rounded-lg p-3">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <PieChart className="h-4 w-4 text-amber-400" />
+            <div className="rounded-md border border-stone-800 bg-[#080d0a] p-3">
+              <div className="flex items-center gap-2 text-xs text-stone-400">
+                <PieChart className="h-4 w-4 text-emerald-400" />
                 편중도
               </div>
-              <div className="mt-2 text-lg font-semibold text-slate-100">
+              <div className="mt-2 font-mono text-lg font-semibold tabular-nums text-emerald-300">
                 {formatPercent(concentration)}
               </div>
-              <div className="text-xs text-slate-500 mt-1">
+              <div className="text-xs text-stone-500 mt-1">
                 {topBucket.label}
               </div>
             </div>
 
-            <div className="bg-slate-950/40 border border-slate-800 rounded-lg p-3">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <Brain className="h-4 w-4 text-blue-400" />
+            <div className="rounded-md border border-stone-800 bg-[#080d0a] p-3">
+              <div className="flex items-center gap-2 text-xs text-stone-400">
+                <Brain className="h-4 w-4 text-emerald-400" />
                 Fear &amp; Greed
               </div>
-              <div className="mt-2 text-lg font-semibold text-slate-100">
+              <div className="mt-2 font-mono text-lg font-semibold tabular-nums text-emerald-300">
                 {fearGreedValue}
               </div>
               <Badge variant="outline" className={`mt-2 text-xs ${fearGreedLabel.color}`}>
@@ -152,35 +152,35 @@ export const RiskSnapshot: React.FC<RiskSnapshotProps> = ({ journal, exchangeRat
               </Badge>
             </div>
 
-            <div className="bg-slate-950/40 border border-slate-800 rounded-lg p-3">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <Layers className="h-4 w-4 text-purple-400" />
+            <div className="rounded-md border border-stone-800 bg-[#080d0a] p-3">
+              <div className="flex items-center gap-2 text-xs text-stone-400">
+                <Layers className="h-4 w-4 text-emerald-400" />
                 총 자산
               </div>
-              <div className="mt-2 text-lg font-semibold text-slate-100">
+              <div className="mt-2 font-mono text-lg font-semibold tabular-nums text-emerald-300">
                 {hideAssetAmounts ? '비공개' : formatKoreanCurrency(totalAssets)}
               </div>
-              <div className="text-xs text-slate-500 mt-1">
+              <div className="text-xs text-stone-500 mt-1">
                 최신 일지 기준
               </div>
             </div>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-slate-950/35 p-3">
+          <div className="rounded-md border border-stone-800 bg-[#080d0a] p-3">
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant="outline"
-                className={dxyValue ? 'border-cyan-400/40 text-cyan-200 bg-cyan-500/10' : 'border-amber-400/40 text-amber-200 bg-amber-500/10'}
+                className={dxyValue ? 'border-emerald-800 bg-emerald-950/30 text-emerald-300' : 'border-stone-700 bg-stone-900/60 text-stone-400'}
               >
                 DXY {dxyValue || '미수신'}
               </Badge>
               <Badge
                 variant="outline"
-                className={us10yValue ? 'border-indigo-400/40 text-indigo-200 bg-indigo-500/10' : 'border-amber-400/40 text-amber-200 bg-amber-500/10'}
+                className={us10yValue ? 'border-stone-700 bg-stone-900/60 text-stone-300' : 'border-stone-700 bg-stone-900/60 text-stone-500'}
               >
                 US10Y {us10yValue || '미수신'}
               </Badge>
               {isMacroDataMissing && (
-                <span className="text-xs text-amber-300/90">
+                <span className="text-xs text-stone-400">
                   일부 거시지표가 비어 있습니다. `FRED_API_KEY` 또는 지표 API 응답을 확인하세요.
                 </span>
               )}

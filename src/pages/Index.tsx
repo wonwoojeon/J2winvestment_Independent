@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import JournalForm from '../components/JournalForm';
 import { JournalDetail } from '../components/JournalDetail';
 import { JournalList } from '../components/JournalList';
+import { ScriptureTicker } from '../components/ScriptureTicker';
 import { UserProfile } from '../components/UserProfile';
 import { PublicJournalSearch } from '../components/PublicJournalSearch';
 import { PublicJournalDetail } from '../components/PublicJournalDetail';
@@ -31,7 +32,6 @@ import {
   TrendingUp,
   Menu,
   X,
-  Cross,
   Activity,
   Wallet,
   Layers,
@@ -162,87 +162,6 @@ const writeCachedText = (key: string | null, content: string): void => {
 
 type AiCacheType = 'summary' | 'reflection';
 
-const BIBLE_VERSES = [
-    "그러므로 이렇게 기도하라 - 마태복음 6:9-13",
-    "여호와는 나의 목자시니 내게 부족함이 없으리로다 - 시편 23:1",
-    "복 있는 사람은 악인들의 꾀를 따르지 아니하며 - 시편 1:1",
-    "범사에 감사하라 이것이 그리스도 예수 안에서 너희를 향하신 하나님의 뜻이니라 - 데살로니가전서 5:18",
-    "항상 기뻐하라 쉬지 말고 기도하라 범사에 감사하라 - 데살로니가전서 5:16-18",
-    "내가 산을 향하여 눈을 들리라 나의 도움이 어디서 올까 - 시편 121:1",
-    "수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라 - 마태복음 11:28",
-    "내 은혜가 네게 족하도다 이는 내 능력이 약한 데서 온전하여짐이라 - 고린도후서 12:9",
-    "모든 것을 할 수 있느니라 나를 능하게 하시는 자 안에서니라 - 빌립보서 4:13",
-    "너는 마음을 다하여 여호와를 신뢰하고 네 명철을 의지하지 말라 - 잠언 3:5",
-    "너는 마음을 다하여 여호와를 신뢰하고 그를 인정하라 - 잠언 3:5-6",
-    "여호와를 경외하는 것이 지혜의 근본이라 - 잠언 9:10",
-    "여호와께서 너를 지키시며 여호와께서 네 우편에서 네 그늘이 되시나니 - 시편 121:5",
-    "평안을 너희에게 끼치노니 곧 나의 평안을 너희에게 주노라 - 요한복음 14:27",
-    "사랑하는 자들아 우리가 서로 사랑하자 사랑은 하나님께 속한 것이니라 - 요한일서 4:7",
-    "하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 - 요한복음 3:16",
-    "염려를 다 주께 맡기라 이는 그가 너희를 돌보심이라 - 베드로전서 5:7",
-    "무릇 더러운 말은 너희 입 밖에도 내지 말라 - 에베소서 4:29",
-    "의인의 길은 돋는 해 빛 같아서 크게 빛나 한낮의 광명에 이르거니와 - 잠언 4:18",
-    "여호와는 나의 힘이요 나의 방패시라 내 마음이 그를 의지하여 도움을 얻었도다 - 시편 28:7",
-    "하나님께서 모든 것을 합력하여 선을 이루게 하시느니라 - 로마서 8:28",
-    "주의 말씀은 내 발에 등이요 내 길에 빛이니이다 - 시편 119:105",
-    "너희는 먼저 그의 나라와 그의 의를 구하라 - 마태복음 6:33",
-    "사람이 마음으로 자기의 길을 계획할지라도 그의 걸음을 인도하시는 이는 여호와시니라 - 잠언 16:9",
-    "기뻐하는 자들과 함께 기뻐하고 우는 자들과 함께 울라 - 로마서 12:15",
-    "선을 행하되 낙심하지 말지니 포기하지 아니하면 때가 이르매 거두리라 - 갈라디아서 6:9",
-    "주 안에서 항상 기뻐하라 내가 다시 말하노니 기뻐하라 - 빌립보서 4:4",
-    "내 아들아 나의 법을 잊지 말고 네 마음으로 나의 명령을 지키라 - 잠언 3:1",
-    "여호와의 이름은 견고한 망대라 의인은 그리로 달려가서 안전함을 얻느니라 - 잠언 18:10",
-    "그런즉 믿음은 들음에서 나며 들음은 그리스도의 말씀으로 말미암았느니라 - 로마서 10:17",
-    "새 힘을 얻으리니 독수리가 날개치며 올라감 같을 것이요 - 이사야 40:31",
-    "여호와께서 내 편이시라 내가 두려워하지 아니하리니 사람이 내게 어찌할꼬 - 시편 118:6",
-    "태초에 말씀이 계시니라 만물이 그로 말미암아 지은 바 되었으니 - 요한복음 1:1-3",
-    "그가 찔림은 우리의 허물 때문이요 그가 상함은 우리의 죄악 때문이라 - 이사야 53:5",
-    "그러므로 누구든지 그리스도 안에 있으면 새로운 피조물이라 - 고린도후서 5:17",
-    "예수께서 이르시되 너희 믿음대로 되라 하시니 - 마태복음 9:29",
-    "야베스가 이스라엘 하나님께 아뢰어 이르되 주께서 내게 복을 주시려거든 나의 지역을 넓히시고 - 역대상 4:10",
-    "너희 중에 누구든지 지혜가 부족하거든 모든 사람에게 후히 주시고 꾸짖지 아니하시는 하나님께 구하라 - 야고보서 1:5",
-    "그들이 부르기 전에 내가 응답하겠고 그들이 말을 마치기 전에 내가 들으리라 - 이사야 65:24",
-    "기도할 때에 무엇이든지 믿고 구하는 것은 다 받으리라 하시니라 - 마태복음 21:22",
-    "주 예수 그리스도의 은혜와 하나님의 사랑과 성령의 교통하심이 너희 무리와 함께 있을지어다 - 고린도후서 13:14",
-    "입법자와 재판관은 오직 한 분이시니 - 야고보서 4:12",
-    "두려워하지 말라 내가 너와 함께함이라 - 이사야 41:10",
-    "분을 그치고 노를 버리며 불평하지 말라 - 시편 37:8",
-    "돈을 사랑함이 일만 악의 뿌리가 되나니 - 디모데전서 6:10",
-    "돈을 사랑하지 말고 있는 바를 족한 줄로 알라 - 히브리서 13:5",
-    "너희가 하나님과 재물을 겸하여 섬기지 못하느니라 - 마태복음 6:24",
-    "사람의 생명이 그 소유의 넉넉한 데 있지 아니하니라 - 누가복음 12:15",
-    "사람이 온 천하를 얻고도 자기 목숨을 잃으면 무엇이 유익하리요 - 마가복음 8:36",
-    "자기의 재물을 의지하는 자는 패하리라 - 잠언 11:28",
-    "망령되이 얻은 재물은 줄어가고 손으로 모은 것은 늘어가느니라 - 잠언 13:11",
-    "속이는 저울은 여호와께서 미워하시나 공정한 추는 그가 기뻐하시느니라 - 잠언 11:1",
-    "주는 것이 받는 것보다 복이 있다 하심을 기억하라 - 사도행전 20:35",
-    "하나님은 즐겨 내는 자를 사랑하시느니라 - 고린도후서 9:7",
-    "가난한 자를 불쌍히 여기는 것은 여호와께 꾸이는 것이니 - 잠언 19:17",
-    "오직 너희를 위하여 보물을 하늘에 쌓아 두라 - 마태복음 6:20",
-    "지극히 작은 것에 충성된 자는 큰 것에도 충성되고 - 누가복음 16:10",
-    "네 재물과 네 소산물의 처음 익은 열매로 여호와를 공경하라 - 잠언 3:9",
-    "착하고 충성된 종아 네가 작은 일에 충성하였으매 - 마태복음 25:21",
-    "너희는 먼저 그의 나라와 그의 의를 구하라 - 마태복음 6:33",
-    "욕심이 잉태한즉 죄를 낳고 죄가 장성한즉 사망을 낳느니라 - 야고보서 1:15",
-    "탐을 내는 자는 자기 집을 해롭게 하나 - 잠언 15:27",
-    "부자는 가난한 자를 주관하고 빚진 자는 채주의 종이 되느니라 - 잠언 22:7",
-    "무릇 이익을 탐하는 자의 길은 다 이러하여 자기의 생명을 잃게 하느니라 - 잠언 1:19",
-    "사랑하는 자여 네 영혼이 잘됨 같이 네가 범사에 잘되고 강건하기를 - 요한삼서 1:2"
-];
-
-const DashboardBibleVerseTicker: React.FC<{ className?: string; compact?: boolean }> = ({ className = '' }) => {
-  const dayIndex = Math.floor(Date.now() / 86_400_000) % BIBLE_VERSES.length;
-  const verse = BIBLE_VERSES[dayIndex];
-
-  return (
-    <div data-testid="dashboard-verse-ticker" className={`flex min-h-12 items-center gap-3 py-2 ${className}`}>
-      <Cross className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
-      <span className="terminal-kicker hidden shrink-0 sm:inline">DAILY WORD</span>
-      <p className="line-clamp-2 text-xs leading-5 text-stone-300 sm:line-clamp-1 sm:text-sm">{verse}</p>
-    </div>
-  );
-};
-
 const BackgroundDecor: React.FC = () => <div className="terminal-backdrop" aria-hidden="true" />;
 
 type PageShellProps = {
@@ -258,12 +177,12 @@ type PageShellProps = {
 
 const PageShell: React.FC<PageShellProps> = ({ children, header, tickerHidden = false }) => (
   <div className="relative min-h-screen font-sans text-stone-100">
-    {header ? <a href="#main-content" className="fixed left-3 top-3 z-50 -translate-y-24 rounded-md bg-amber-400 px-4 py-2 font-semibold text-stone-950 transition-transform focus:translate-y-0">본문으로 건너뛰기</a> : null}
+    {header ? <a href="#main-content" className="fixed left-3 top-3 z-50 -translate-y-24 rounded-md bg-green-400 px-4 py-2 font-semibold text-stone-950 transition-transform focus:translate-y-0">본문으로 건너뛰기</a> : null}
     <BackgroundDecor />
     <AppTopStack
       header={header}
       tickerHidden={tickerHidden}
-      ticker={<DashboardBibleVerseTicker />}
+      ticker={<ScriptureTicker />}
     />
     <div className="relative z-10 pb-20">{children}</div>
   </div>
@@ -944,7 +863,7 @@ function Index() {
               <div className="space-y-1 text-sm text-slate-200">
                 {coreAlerts.map((alert, idx) => (
                   <div key={idx} className="flex items-center gap-2">
-                    <Badge variant="outline" className="border-amber-500/40 text-amber-400">알림</Badge>
+                    <Badge variant="outline" className="border-green-500/40 text-green-400">알림</Badge>
                     <span>{alert}</span>
                   </div>
                 ))}
@@ -1174,32 +1093,32 @@ function Index() {
       <PageShell tickerCompact={tickerCompact}>
         <main className="mx-auto grid min-h-[calc(100dvh-49px)] w-full max-w-6xl items-center gap-10 px-5 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:px-8">
           <section className="min-w-0">
-            <div className="terminal-kicker mb-5 flex items-center gap-2 text-amber-400">
-              <span className="h-2 w-2 rounded-full bg-amber-400" aria-hidden="true" />
+            <div className="terminal-kicker mb-5 flex items-center gap-2 text-green-400">
+              <span className="h-2 w-2 rounded-full bg-green-400" aria-hidden="true" />
               SYSTEM ONLINE / SEOUL
             </div>
-            <h1 className="max-w-xl text-balance font-display text-4xl font-bold leading-tight text-stone-100 sm:text-5xl">
+            <h1 className="max-w-xl text-balance font-display text-3xl font-bold leading-tight text-stone-100 sm:text-4xl">
               기록이 쌓이면<br />판단은 선명해집니다.
             </h1>
             <p className="mt-6 max-w-lg text-pretty text-base leading-7 text-stone-400 sm:text-lg">
               자산과 매매, 시장 심리, 실행 복기를 하나의 비공개 투자 터미널에서 관리하세요.
             </p>
             <div className="mt-8 max-w-lg border-y border-stone-800 py-4 font-mono text-sm text-stone-400">
-              <span className="mr-3 text-amber-400">$</span>j2w journal --record --reflect
+              <span className="mr-3 text-green-400">$</span>j2w journal --record --reflect
             </div>
           </section>
 
-          <section className="terminal-panel p-6 sm:p-8" aria-labelledby="login-title">
-            <div className="mb-8">
+          <section className="terminal-panel p-5 sm:p-6" aria-labelledby="login-title">
+            <div className="mb-6">
               <div className="terminal-kicker">ACCESS / PRIVATE LEDGER</div>
-              <h2 id="login-title" className="mt-2 text-2xl font-semibold text-stone-100">빛의경제 투자 매매일지</h2>
+              <h2 id="login-title" className="mt-2 text-xl font-semibold text-stone-100">빛의경제 투자 매매일지</h2>
               <p className="mt-2 text-sm text-stone-400">Google 계정으로 안전하게 이어서 기록하세요.</p>
             </div>
             <div className="space-y-3">
               <button
                 type="button"
                 onClick={() => void signInWithGoogle()}
-                className="flex min-h-12 w-full items-center justify-center gap-3 rounded-md bg-amber-400 px-5 font-semibold text-stone-950 transition-colors hover:bg-amber-300"
+                className="flex min-h-12 w-full items-center justify-center gap-3 rounded-md bg-green-400 px-5 font-semibold text-stone-950 transition-colors hover:bg-green-300"
               >
                 <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -1212,7 +1131,7 @@ function Index() {
               <button
                 type="button"
                 onClick={handleGoToMarketAnalysis}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-stone-700 bg-stone-900 px-5 font-medium text-stone-200 transition-colors hover:border-amber-400/60 hover:text-amber-300"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-stone-700 bg-stone-900 px-5 font-medium text-stone-200 transition-colors hover:border-green-400/60 hover:text-green-300"
               >
                 <Activity className="h-4 w-4" aria-hidden="true" />
                 오늘의 시장분석
@@ -1278,7 +1197,7 @@ function Index() {
       <header className="terminal-header sticky top-0 z-40">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-3 sm:px-6">
           <button type="button" className="flex min-w-0 items-center gap-3 rounded-md text-left" onClick={() => setCurrentView('list')} aria-label="투자 일지 대시보드로 이동">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-amber-400 text-stone-950">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-green-400 text-stone-950">
               <TrendingUp className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="min-w-0">
@@ -1314,7 +1233,7 @@ function Index() {
             <Button type="button" onClick={() => void signOut()} variant="ghost" size="icon" className="min-h-11 min-w-11 text-stone-500 hover:bg-rose-950/40 hover:text-rose-300" aria-label="로그아웃">
               <LogOut className="h-4 w-4" aria-hidden="true" />
             </Button>
-            <Button type="button" onClick={() => { setSelectedJournal(null); setCurrentView('form'); }} className="ml-2 min-h-11 rounded-md bg-amber-400 px-4 font-semibold text-stone-950 hover:bg-amber-300">
+            <Button type="button" onClick={() => { setSelectedJournal(null); setCurrentView('form'); }} className="ml-2 min-h-11 rounded-md bg-green-400 px-4 font-semibold text-stone-950 hover:bg-green-300">
               <PlusCircle className="mr-2 h-4 w-4" aria-hidden="true" />새 일지 작성
             </Button>
           </nav>
@@ -1324,7 +1243,7 @@ function Index() {
           <nav id="mobile-navigation" className="absolute left-0 w-full border-t border-stone-800 bg-[#10110f] p-3 shadow-2xl md:hidden" aria-label="모바일 메뉴">
             <div className="mb-2 truncate px-3 py-2 text-xs text-stone-500">{userProfile?.nickname || user.email}</div>
             <div className="grid gap-1">
-              <Button type="button" onClick={() => { setSelectedJournal(null); setCurrentView('form'); setMobileMenuOpen(false); }} className="min-h-11 justify-start rounded-md bg-amber-400 font-semibold text-stone-950 hover:bg-amber-300">
+              <Button type="button" onClick={() => { setSelectedJournal(null); setCurrentView('form'); setMobileMenuOpen(false); }} className="min-h-11 justify-start rounded-md bg-green-400 font-semibold text-stone-950 hover:bg-green-300">
                 <PlusCircle className="mr-2 h-4 w-4" aria-hidden="true" />새 일지 작성
               </Button>
               <Button type="button" onClick={handleGoToMarketAnalysis} variant="ghost" className="min-h-11 justify-start text-stone-300 hover:bg-stone-800">오늘의 시장분석</Button>
@@ -1352,7 +1271,7 @@ function Index() {
             </div>
             <div className="flex items-center gap-3 font-mono text-xs text-stone-500">
               <span>{sessionDate}</span>
-              <span className="flex items-center gap-1.5 text-amber-300"><span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />SYNCED</span>
+              <span className="flex items-center gap-1.5 text-green-300"><span className="h-1.5 w-1.5 rounded-full bg-green-400" aria-hidden="true" />SYNCED</span>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-px border-t border-stone-800 bg-stone-800 md:grid-cols-3 xl:grid-cols-6">
@@ -1376,7 +1295,7 @@ function Index() {
             </div>
             <div className="bg-[#171815] p-4">
               <div className="text-xs text-stone-500">FEAR & GREED</div>
-              <div className="terminal-number mt-2 text-lg font-semibold text-amber-300">{latestJournal?.psychologyCheck?.fearGreedIndex ?? '—'}</div>
+              <div className="terminal-number mt-2 text-lg font-semibold text-green-300">{latestJournal?.psychologyCheck?.fearGreedIndex ?? '—'}</div>
             </div>
             <div className="bg-[#171815] p-4">
               <div className="flex items-center gap-1.5 text-xs text-stone-500"><Layers className="h-3.5 w-3.5" aria-hidden="true" />보유 종목</div>
@@ -1396,7 +1315,7 @@ function Index() {
             <DashboardTodoList userId={user?.id} />
             <div className="terminal-panel p-4">
               <div className="terminal-kicker">TODAY SIGNAL / PRINCIPLE</div>
-              <div className="mt-3 text-sm font-semibold text-amber-300">{todaySignal.name}</div>
+              <div className="mt-3 text-sm font-semibold text-green-300">{todaySignal.name}</div>
               <p className="mt-2 text-sm leading-6 text-stone-400">{todaySignal.quote}</p>
             </div>
           </aside>

@@ -292,12 +292,12 @@ export const PublicJournalSearch: React.FC<PublicJournalSearchProps> = ({
             onClick={onClose}
             variant="ghost"
             size="sm"
-            className="h-10 rounded-xl border border-slate-700 bg-slate-900/90 text-slate-100 hover:bg-slate-800 hover:text-white px-3 shadow-sm"
+            className="h-10 rounded-md border border-stone-700 bg-[#101711] px-3 text-stone-100 shadow-none hover:border-emerald-700 hover:bg-[#142019] hover:text-emerald-200"
           >
             <ArrowLeft className="h-4 w-4 mr-1 sm:mr-2" />
             <span className="text-sm sm:text-base">돌아가기</span>
           </Button>
-          <h1 className="text-xl sm:text-3xl font-bold text-white">사용자 검색</h1>
+          <h1 className="text-lg font-semibold text-white sm:text-xl">사용자 검색</h1>
         </div>
       </div>
 
@@ -309,13 +309,14 @@ export const PublicJournalSearch: React.FC<PublicJournalSearchProps> = ({
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           onKeyPress={handleKeyPress}
-          className="bg-gray-700 border-gray-600 text-white placeholder-gray-400 text-sm sm:text-base"
+          className="border-stone-700 bg-[#101711] text-base text-white placeholder-stone-500"
         />
         <Button 
           onClick={handleSearch}
           disabled={loading}
-          className="bg-blue-600 hover:bg-blue-700 px-3 sm:px-4"
+          className="rounded-md bg-emerald-500 px-3 text-stone-950 hover:bg-emerald-400 sm:px-4"
           size="sm"
+          aria-label="사용자 검색"
         >
           {loading ? (
             <div className="animate-spin rounded-full h-3 w-3 sm:h-4 sm:w-4 border-b-2 border-white"></div>
@@ -327,17 +328,17 @@ export const PublicJournalSearch: React.FC<PublicJournalSearchProps> = ({
 
       {/* 📱 모바일 최적화된 사용자 목록 */}
       <div>
-        <h2 className="text-lg sm:text-xl font-semibold text-white mb-3 sm:mb-4">
+        <h2 className="mb-3 text-base font-semibold text-white sm:mb-4">
           {!searchTerm.trim() ? '👑 인기 투자자' : `검색 결과`} ({userProfiles.length}명)
         </h2>
         
         {loading ? (
-          <div className="text-center text-gray-400 py-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="text-center text-stone-400 py-8">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600 mx-auto mb-4"></div>
             <p className="text-sm sm:text-base">사용자 검색 중...</p>
           </div>
         ) : userProfiles.length === 0 ? (
-          <div className="text-center text-gray-400 py-6 sm:py-8">
+          <div className="text-center text-stone-400 py-6 sm:py-8">
             <User className="h-8 w-8 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-4 opacity-50" />
             <p className="text-sm sm:text-base">
               {searchTerm.trim() ? '검색 결과가 없습니다.' : '투자일지를 작성한 사용자가 없습니다.'}
@@ -350,17 +351,17 @@ export const PublicJournalSearch: React.FC<PublicJournalSearchProps> = ({
           <ScrollArea className="h-[70vh] sm:h-[600px] w-full">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {userProfiles.map((profile) => (
-                <Card key={profile.user_id} className="bg-gray-800 border-gray-700 hover:bg-gray-750 transition-colors">
-                  <CardContent className="p-4 sm:p-6">
+                <Card key={profile.user_id} className="rounded-lg border border-stone-800 bg-[#0c120e] shadow-none transition-colors hover:border-emerald-800 hover:bg-[#101711]">
+                  <CardContent className="p-3 sm:p-4">
                     <div className="text-center mb-3 sm:mb-4">
-                      <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gray-600 rounded-full mx-auto mb-2 sm:mb-3 flex items-center justify-center">
-                        <User className="h-6 w-6 sm:h-8 sm:w-8 text-gray-300" />
+                      <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-md border border-stone-700 bg-[#101711] sm:mb-3">
+                        <User className="h-6 w-6 sm:h-8 sm:w-8 text-stone-300" />
                       </div>
                       <h3 className="font-semibold text-white text-base sm:text-lg mb-1">
                         {profile.nickname}
                       </h3>
                       {profile.bio && (
-                        <p className="text-gray-400 text-xs sm:text-sm mb-2 sm:mb-3 line-clamp-2">
+                        <p className="mb-2 line-clamp-2 break-words text-base leading-6 text-stone-400 sm:mb-3">
                           {profile.bio.length > (window.innerWidth < 640 ? 40 : 50) 
                             ? profile.bio.substring(0, window.innerWidth < 640 ? 40 : 50) + '...' 
                             : profile.bio
@@ -371,20 +372,20 @@ export const PublicJournalSearch: React.FC<PublicJournalSearchProps> = ({
 
                     <div className="space-y-1.5 sm:space-y-2 mb-3 sm:mb-4">
                       <div className="flex justify-between">
-                        <span className="text-gray-400 text-xs sm:text-sm">최신 자산:</span>
-                        <span className="text-green-400 font-medium text-xs sm:text-sm">
+                        <span className="text-stone-400 text-xs sm:text-sm">최신 자산:</span>
+                        <span className="font-mono text-xs font-medium tabular-nums text-emerald-300 sm:text-sm">
                           {profile.hide_asset_amounts ? '비공개' : formatKoreanCurrency(profile.latest_assets)}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-400 text-xs sm:text-sm">일지 개수:</span>
-                        <span className="text-blue-400 font-medium text-xs sm:text-sm">
+                        <span className="text-stone-400 text-xs sm:text-sm">일지 개수:</span>
+                        <span className="font-mono text-xs font-medium tabular-nums text-stone-200 sm:text-sm">
                           {profile.journal_count}개
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-400 text-xs sm:text-sm">총 수익률:</span>
-                        <span className={`font-medium text-xs sm:text-sm ${profile.total_return >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        <span className="text-stone-400 text-xs sm:text-sm">총 수익률:</span>
+                        <span className={`font-mono text-xs font-medium tabular-nums sm:text-sm ${profile.total_return >= 0 ? 'text-emerald-300' : 'text-red-400'}`}>
                           {profile.total_return >= 0 ? '+' : ''}{profile.total_return.toFixed(2)}%
                         </span>
                       </div>
@@ -392,7 +393,7 @@ export const PublicJournalSearch: React.FC<PublicJournalSearchProps> = ({
 
                     <Button
                       onClick={() => onUserChartView(profile)}
-                      className="w-full bg-slate-800 hover:bg-slate-700 border border-cyan-300/20 text-cyan-100 text-sm sm:text-base py-2"
+                      className="w-full bg-stone-800 hover:bg-stone-700 border border-emerald-300/20 text-emerald-100 text-sm sm:text-base py-2"
                       size="sm"
                     >
                       <BarChart3 className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />

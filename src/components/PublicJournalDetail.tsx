@@ -90,8 +90,8 @@ export const PublicJournalDetail: React.FC<PublicJournalDetailProps> = ({
   // Fear & Greed Index 레벨 표시 함수
   const getFearGreedLevel = (index: number) => {
     if (index >= 75) return { text: 'Extreme Greed', color: 'text-red-500' };
-    if (index >= 55) return { text: 'Greed', color: 'text-orange-500' };
-    if (index >= 45) return { text: 'Neutral', color: 'text-yellow-500' };
+    if (index >= 55) return { text: 'Greed', color: 'text-emerald-400' };
+    if (index >= 45) return { text: 'Neutral', color: 'text-stone-400' };
     if (index >= 25) return { text: 'Fear', color: 'text-blue-500' };
     return { text: 'Extreme Fear', color: 'text-green-500' };
   };
@@ -114,122 +114,132 @@ export const PublicJournalDetail: React.FC<PublicJournalDetailProps> = ({
     { label: '신용잔고비율', value: safeJournal.psychologyCheck.marginRatio || safeJournal.psychologyCheck.confidenceLevel }
   ];
 
+  const panelClass = 'overflow-hidden rounded-lg border border-stone-800 bg-[#0c120e] shadow-none';
+  const panelHeaderClass = 'cursor-pointer border-b border-stone-800/80 bg-[#101711] px-3 py-3 sm:px-4';
+  const panelTitleClass = 'flex w-full items-center justify-between gap-2 text-base font-semibold text-stone-100';
+  const kickerClass = 'text-[11px] font-medium uppercase tracking-[0.16em] text-emerald-500';
+  const metricClass = 'min-w-0 rounded-md border border-stone-800/80 bg-[#080d0a] p-3';
+  const numberClass = 'font-mono tabular-nums text-emerald-300';
+  const bodyPanelClass = 'whitespace-pre-wrap break-words rounded-md border border-stone-800/80 bg-[#080d0a] p-3 font-sans text-base leading-7 text-stone-200';
+
   return (
-    <div className="max-w-6xl mx-auto p-6 space-y-6 text-white min-h-screen rounded-2xl sm:rounded-3xl border border-white/10 bg-gradient-to-b from-slate-950/60 via-slate-950/50 to-slate-950/40 backdrop-blur-2xl shadow-2xl">
+    <div className="mx-auto min-h-screen max-w-6xl space-y-3 rounded-lg border border-stone-800/80 bg-[#080c09] p-2 font-sans text-stone-100 shadow-none sm:p-4">
       {/* 헤더 - 공개 일지임을 표시 */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onBack}
-            className="border border-white/10 text-slate-100 bg-slate-900/80 hover:bg-slate-800 hover:text-white"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            뒤로가기
-          </Button>
-          <div>
-            <h1 className="text-2xl font-bold">{formatDate(journal.date)} 투자일지</h1>
-            <div className="flex items-center gap-2 mt-1">
-              <User className="h-4 w-4 text-blue-400" />
-              <span className="text-lg text-blue-400 font-medium">
-                {user_profile.display_name || user_profile.nickname}
-              </span>
-              <Badge variant="outline" className="border-blue-500 text-blue-400">
-                @{user_profile.nickname}
-              </Badge>
-              <Badge className="bg-green-600 text-white">
-                <Eye className="h-3 w-3 mr-1" />
-                공개 일지
-              </Badge>
-            </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className={kickerClass}>Public Journal / Read Only</div>
+          <h1 className="mt-1 break-keep text-lg font-semibold text-stone-100 sm:text-xl">
+            <span className="font-mono tabular-nums text-emerald-300">{formatDate(journal.date)}</span>{' '}
+            투자일지
+          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <User className="h-4 w-4 text-emerald-400" />
+            <span className="text-sm font-medium text-stone-200">
+              {user_profile.display_name || user_profile.nickname}
+            </span>
+            <Badge variant="outline" className="rounded-md border-stone-700 font-sans text-stone-400">
+              @{user_profile.nickname}
+            </Badge>
+            <Badge className="rounded-md border border-emerald-800 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-950/40">
+              <Eye className="mr-1 h-3 w-3" />
+              공개 일지
+            </Badge>
           </div>
         </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onBack}
+          className="w-fit rounded-md border border-stone-700 bg-[#101711] text-stone-200 hover:border-emerald-700 hover:bg-[#142019] hover:text-emerald-200"
+        >
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          뒤로가기
+        </Button>
       </div>
 
       {/* 사용자 정보 */}
       {user_profile.bio && (
-        <Card className="bg-gray-800 border-0 shadow-md rounded-lg overflow-hidden">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <User className="h-4 w-4 text-gray-400" />
-              <span className="text-gray-400 text-sm">작성자 소개</span>
+        <Card className={panelClass}>
+          <CardContent className="p-3">
+            <div className="mb-1 flex items-center gap-2">
+              <User className="h-4 w-4 text-emerald-400" />
+              <span className={kickerClass}>작성자 소개</span>
             </div>
-            <p className="text-gray-300">{user_profile.bio}</p>
+            <p className="break-words text-base leading-7 text-stone-200">{user_profile.bio}</p>
           </CardContent>
         </Card>
       )}
 
       {/* 자산 현황 */}
-      <Card className="bg-gray-800 border-0 shadow-md rounded-lg overflow-hidden">
-        <CardHeader className="cursor-pointer bg-gray-700 p-4" onClick={() => toggleSection('assets')}>
-          <CardTitle className="flex items-center justify-between text-lg font-semibold text-white">
+      <Card className={panelClass}>
+        <CardHeader className={panelHeaderClass} onClick={() => toggleSection('assets')}>
+          <CardTitle className={panelTitleClass}>
             <div className="flex items-center gap-2">
-              <span className="text-xl">💰</span>
+              <DollarSign className="h-4 w-4 text-emerald-400" />
               자산 현황
             </div>
-            {expandedSections.assets ? <ChevronUp className="h-5 w-5 text-gray-400" /> : <ChevronDown className="h-5 w-5 text-gray-400" />}
+            {expandedSections.assets ? <ChevronUp className="h-4 w-4 text-stone-500" /> : <ChevronDown className="h-4 w-4 text-stone-500" />}
           </CardTitle>
         </CardHeader>
         {expandedSections.assets && (
-          <CardContent className="p-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-              <div className="text-center p-4 bg-gray-700 rounded-md shadow-sm">
-                <div className="text-sm text-gray-400">총 자산</div>
-                <div className="text-2xl font-bold text-blue-400">
+          <CardContent className="p-3">
+            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
+              <div className={metricClass}>
+                <div className={kickerClass}>Total Assets</div>
+                <div className={`${numberClass} mt-1 break-words text-base font-semibold`}>
                   {formatNumber(journal.totalAssets || totalAssets)}원
                 </div>
               </div>
-              <div className="text-center p-4 bg-gray-700 rounded-md shadow-sm">
-                <div className="text-sm text-gray-400">해외주식</div>
-                <div className="text-lg font-semibold text-white">
+              <div className={metricClass}>
+                <div className={kickerClass}>해외주식</div>
+                <div className={`${numberClass} mt-1 break-words text-base text-stone-100`}>
                   {formatNumber(foreignStocksTotalKRW)}원
                 </div>
-                <div className="text-xs text-gray-500">
+                <div className="mt-1 font-mono text-xs tabular-nums text-stone-500">
                   ${formatNumber(foreignStocksTotal)}
                 </div>
               </div>
-              <div className="text-center p-4 bg-gray-700 rounded-md shadow-sm">
-                <div className="text-sm text-gray-400">국내주식</div>
-                <div className="text-lg font-semibold text-white">
+              <div className={metricClass}>
+                <div className={kickerClass}>국내주식</div>
+                <div className={`${numberClass} mt-1 break-words text-base text-stone-100`}>
                   {formatNumber(domesticStocksTotal)}원
                 </div>
               </div>
             </div>
 
             {/* 자산 상세 */}
-            <div className="border-t border-gray-700 pt-4">
+            <div className="mt-3 border-t border-stone-800 pt-2">
               <Button
                 variant="ghost"
                 onClick={() => toggleSection('assetDetails')}
-                className="w-full flex items-center justify-between text-gray-300 hover:text-white hover:bg-gray-700"
+                className="flex w-full items-center justify-between rounded-md px-2 text-stone-300 hover:bg-[#142019] hover:text-emerald-200"
               >
                 <span>자산 상세 보기</span>
                 {expandedSections.assetDetails ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </Button>
-              
+
               {expandedSections.assetDetails && (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
+                <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
                   {/* 해외주식 */}
                   {safeJournal.foreignStocks.length > 0 && (
-                    <div>
-                      <h3 className="font-semibold mb-3 flex items-center gap-2 text-gray-300">
-                        <Badge variant="outline" className="border-blue-500 text-blue-500">해외주식</Badge>
+                    <div className="min-w-0">
+                      <h3 className="mb-2 flex items-center gap-2">
+                        <Badge variant="outline" className="rounded-md border-emerald-800 bg-emerald-950/30 text-emerald-300">해외주식</Badge>
                       </h3>
                       <div className="space-y-2">
                         {safeJournal.foreignStocks.map((stock, index) => (
-                          <div key={stock.id || index} className="flex justify-between items-center p-3 bg-gray-700 rounded-md shadow-sm">
-                            <div>
-                              <div className="font-medium text-white">{stock.symbol || '미지정'}</div>
-                              <div className="text-sm text-gray-400">
+                          <div key={stock.id || index} className="flex min-w-0 flex-col gap-1 rounded-md border border-stone-800/80 bg-[#080d0a] p-3 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
+                            <div className="min-w-0">
+                              <div className="break-all font-mono text-sm font-medium text-emerald-300">{stock.symbol || '미지정'}</div>
+                              <div className="font-mono text-xs tabular-nums text-stone-400">
                                 {formatNumber(stock.quantity || 0)}주 × ${formatNumber(stock.price || 0)}
                               </div>
                             </div>
-                            <div className="text-right">
-                              <div className="font-semibold text-white">
+                            <div className="min-w-0 min-[420px]:text-right">
+                              <div className={`${numberClass} break-words text-base text-stone-100`}>
                                 {formatNumber((stock.price || 0) * (stock.quantity || 0) * effectiveRate)}원
                               </div>
-                              <div className="text-sm text-gray-500">
+                              <div className="font-mono text-xs tabular-nums text-stone-500">
                                 ${formatNumber((stock.price || 0) * (stock.quantity || 0))}
                               </div>
                             </div>
@@ -241,20 +251,20 @@ export const PublicJournalDetail: React.FC<PublicJournalDetailProps> = ({
 
                   {/* 국내주식 */}
                   {safeJournal.domesticStocks.length > 0 && (
-                    <div>
-                      <h3 className="font-semibold mb-3 flex items-center gap-2 text-gray-300">
-                        <Badge variant="outline" className="border-blue-500 text-blue-500">국내주식</Badge>
+                    <div className="min-w-0">
+                      <h3 className="mb-2 flex items-center gap-2">
+                        <Badge variant="outline" className="rounded-md border-stone-700 bg-stone-900/60 text-stone-300">국내주식</Badge>
                       </h3>
                       <div className="space-y-2">
                         {safeJournal.domesticStocks.map((stock, index) => (
-                          <div key={stock.id || index} className="flex justify-between items-center p-3 bg-gray-700 rounded-md shadow-sm">
-                            <div>
-                              <div className="font-medium text-white">{stock.symbol || '미지정'}</div>
-                              <div className="text-sm text-gray-400">
+                          <div key={stock.id || index} className="flex min-w-0 flex-col gap-1 rounded-md border border-stone-800/80 bg-[#080d0a] p-3 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
+                            <div className="min-w-0">
+                              <div className="break-all font-mono text-sm font-medium text-emerald-300">{stock.symbol || '미지정'}</div>
+                              <div className="font-mono text-xs tabular-nums text-stone-400">
                                 {formatNumber(stock.quantity || 0)}주 × {formatNumber(stock.price || 0)}원
                               </div>
                             </div>
-                            <div className="font-semibold text-white">
+                            <div className={`${numberClass} break-words text-base text-stone-100`}>
                               {formatNumber((stock.price || 0) * (stock.quantity || 0))}원
                             </div>
                           </div>
@@ -271,57 +281,57 @@ export const PublicJournalDetail: React.FC<PublicJournalDetailProps> = ({
 
       {/* 심리지표 섹션 */}
       {safeJournal.psychologyCheck && (
-        <Card className="bg-gray-800 border-0 shadow-md rounded-lg overflow-hidden">
-          <CardHeader className="cursor-pointer bg-gray-700 p-4" onClick={() => toggleSection('psychology')}>
-            <CardTitle className="flex items-center justify-between text-lg font-semibold text-white">
+        <Card className={panelClass}>
+          <CardHeader className={panelHeaderClass} onClick={() => toggleSection('psychology')}>
+            <CardTitle className={panelTitleClass}>
               <div className="flex items-center gap-2">
-                <Brain className="h-5 w-5 text-purple-500" />
-                심리 지표
+                <Brain className="h-4 w-4 text-emerald-400" />
+                시장 심리
               </div>
-              {expandedSections.psychology ? <ChevronUp className="h-5 w-5 text-gray-400" /> : <ChevronDown className="h-5 w-5 text-gray-400" />}
+              {expandedSections.psychology ? <ChevronUp className="h-4 w-4 text-stone-500" /> : <ChevronDown className="h-4 w-4 text-stone-500" />}
             </CardTitle>
           </CardHeader>
           {expandedSections.psychology && (
-            <CardContent className="p-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="text-center p-4 bg-gray-700 rounded-md shadow-sm">
-                  <div className="text-sm text-gray-400 mb-2">Fear & Greed Index</div>
-                  <div className="text-3xl font-bold text-purple-400 mb-1">
+            <CardContent className="p-3">
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+                <div className={`${metricClass} col-span-2 md:col-span-1`}>
+                  <div className={kickerClass}>Fear &amp; Greed Index</div>
+                  <div className={`${numberClass} mt-1 text-xl font-semibold`}>
                     {safeJournal.psychologyCheck.fearGreedIndex || 50}
                   </div>
-                  <div className={`text-sm font-medium ${getFearGreedLevel(safeJournal.psychologyCheck.fearGreedIndex || 50).color}`}>
+                  <div className={`mt-1 text-xs font-medium ${getFearGreedLevel(safeJournal.psychologyCheck.fearGreedIndex || 50).color}`}>
                     {getFearGreedLevel(safeJournal.psychologyCheck.fearGreedIndex || 50).text}
                   </div>
                 </div>
 
                 {coreIndicators.map((indicator) => (
-                  <div key={indicator.label} className="text-center p-4 bg-gray-700 rounded-md shadow-sm">
-                    <div className="text-sm text-gray-400 mb-2">{indicator.label}</div>
-                    <div className="text-lg font-semibold text-white">
+                  <div key={indicator.label} className={metricClass}>
+                    <div className="min-h-[32px] text-[11px] font-medium leading-4 tracking-[0.08em] text-stone-500">{indicator.label}</div>
+                    <div className={`${numberClass} mt-1 break-words text-base font-semibold text-stone-100`}>
                       {indicator.value || '-'}
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="flex justify-end mt-4">
+              <div className="mt-2 flex justify-end">
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => toggleSection('psychologyExtras')}
-                  className="text-gray-300 hover:text-white hover:bg-gray-700"
+                  className="rounded-md text-stone-400 hover:bg-[#142019] hover:text-emerald-200"
                 >
                   {expandedSections.psychologyExtras ? '접기' : '더보기'}
-                  {expandedSections.psychologyExtras ? <ChevronUp className="h-4 w-4 ml-2" /> : <ChevronDown className="h-4 w-4 ml-2" />}
+                  {expandedSections.psychologyExtras ? <ChevronUp className="ml-2 h-4 w-4" /> : <ChevronDown className="ml-2 h-4 w-4" />}
                 </Button>
               </div>
 
               {expandedSections.psychologyExtras && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
+                <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-3">
                   {extraIndicators.map((indicator) => (
-                    <div key={indicator.label} className="text-center p-4 bg-gray-700 rounded-md shadow-sm">
-                      <div className="text-sm text-gray-400 mb-2">{indicator.label}</div>
-                      <div className="text-lg font-semibold text-white">
+                    <div key={indicator.label} className={metricClass}>
+                      <div className="min-h-[32px] text-[11px] font-medium leading-4 tracking-[0.08em] text-stone-500">{indicator.label}</div>
+                      <div className={`${numberClass} mt-1 break-words text-base font-semibold text-stone-100`}>
                         {indicator.value || '-'}
                       </div>
                     </div>
@@ -335,21 +345,19 @@ export const PublicJournalDetail: React.FC<PublicJournalDetailProps> = ({
 
       {/* 매매내역 */}
       {journal.trades && (
-        <Card className="bg-gray-800 border-0 shadow-md rounded-lg overflow-hidden">
-          <CardHeader className="cursor-pointer bg-gray-700 p-4" onClick={() => toggleSection('trades')}>
-            <CardTitle className="flex items-center justify-between text-lg font-semibold text-white">
+        <Card className={panelClass}>
+          <CardHeader className={panelHeaderClass} onClick={() => toggleSection('trades')}>
+            <CardTitle className={panelTitleClass}>
               <div className="flex items-center gap-2">
-                <DollarSign className="h-5 w-5 text-blue-500" />
+                <DollarSign className="h-4 w-4 text-emerald-400" />
                 매매내역
               </div>
-              {expandedSections.trades ? <ChevronUp className="h-5 w-5 text-gray-400" /> : <ChevronDown className="h-5 w-5 text-gray-400" />}
+              {expandedSections.trades ? <ChevronUp className="h-4 w-4 text-stone-500" /> : <ChevronDown className="h-4 w-4 text-stone-500" />}
             </CardTitle>
           </CardHeader>
           {expandedSections.trades && (
-            <CardContent className="p-4">
-              <div className="whitespace-pre-wrap text-sm bg-gray-700 p-4 rounded-md text-gray-300">
-                {journal.trades}
-              </div>
+            <CardContent className="p-3">
+              <div className={bodyPanelClass}>{journal.trades}</div>
             </CardContent>
           )}
         </Card>
@@ -357,55 +365,51 @@ export const PublicJournalDetail: React.FC<PublicJournalDetailProps> = ({
 
       {/* 체크리스트 */}
       {(safeJournal.bullMarketChecklist.length > 0 || safeJournal.bearMarketChecklist.length > 0) && (
-        <Card className="bg-gray-800 border-0 shadow-md rounded-lg overflow-hidden">
-          <CardHeader className="cursor-pointer bg-gray-700 p-4" onClick={() => toggleSection('checklists')}>
-            <CardTitle className="flex items-center justify-between text-lg font-semibold text-white">
+        <Card className={panelClass}>
+          <CardHeader className={panelHeaderClass} onClick={() => toggleSection('checklists')}>
+            <CardTitle className={panelTitleClass}>
               <div className="flex items-center gap-2">
-                <CheckCircle className="h-5 w-5 text-blue-500" />
+                <CheckCircle className="h-4 w-4 text-emerald-400" />
                 투자 체크리스트
               </div>
-              {expandedSections.checklists ? <ChevronUp className="h-5 w-5 text-gray-400" /> : <ChevronDown className="h-5 w-5 text-gray-400" />}
+              {expandedSections.checklists ? <ChevronUp className="h-4 w-4 text-stone-500" /> : <ChevronDown className="h-4 w-4 text-stone-500" />}
             </CardTitle>
           </CardHeader>
           {expandedSections.checklists && (
-            <CardContent className="p-4">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <CardContent className="p-3">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 {/* 상승장 체크리스트 */}
                 {safeJournal.bullMarketChecklist.length > 0 && (
-                  <div>
-                    <h3 className="text-green-400 flex items-center gap-2 mb-4 text-lg font-semibold">
-                      🐂 상승장 체크리스트
-                    </h3>
-                    <div className="space-y-2">
+                  <div className="min-w-0">
+                    <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-emerald-300">상승장 체크리스트</h3>
+                    <div className="space-y-1.5">
                       {safeJournal.bullMarketChecklist.map((item, index) => (
-                        <div key={item.id || index} className="flex items-center gap-2 text-sm text-slate-200 dark:text-slate-100">
-                          <span>{item.checked ? '✅' : '☐'}</span>
-                          <span>{item.text}</span>
+                        <div key={item.id || index} className="flex items-start gap-2 rounded-md border border-stone-800/70 bg-[#080d0a] px-3 py-2 text-base leading-7 text-stone-200">
+                          <span className="mt-0.5 shrink-0 font-mono text-emerald-400">{item.checked ? '■' : '□'}</span>
+                          <span className="min-w-0 break-words">{item.text}</span>
                         </div>
                       ))}
                     </div>
-                    <div className="mt-4 text-sm text-gray-500">
-                      체크된 항목: {safeJournal.bullMarketChecklist.filter(item => item.checked).length}개 / 전체: {safeJournal.bullMarketChecklist.length}개
+                    <div className="mt-2 font-mono text-xs tabular-nums text-stone-500">
+                      {safeJournal.bullMarketChecklist.filter(item => item.checked).length} / {safeJournal.bullMarketChecklist.length} checked
                     </div>
                   </div>
                 )}
 
                 {/* 하락장 체크리스트 */}
                 {safeJournal.bearMarketChecklist.length > 0 && (
-                  <div>
-                    <h3 className="text-red-400 flex items-center gap-2 mb-4 text-lg font-semibold">
-                      🐻 하락장 체크리스트
-                    </h3>
-                    <div className="space-y-2">
+                  <div className="min-w-0">
+                    <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-rose-300">하락장 체크리스트</h3>
+                    <div className="space-y-1.5">
                       {safeJournal.bearMarketChecklist.map((item, index) => (
-                        <div key={item.id || index} className="flex items-center gap-2 text-sm text-slate-200 dark:text-slate-100">
-                          <span>{item.checked ? '✅' : '☐'}</span>
-                          <span>{item.text}</span>
+                        <div key={item.id || index} className="flex items-start gap-2 rounded-md border border-stone-800/70 bg-[#080d0a] px-3 py-2 text-base leading-7 text-stone-200">
+                          <span className="mt-0.5 shrink-0 font-mono text-rose-400">{item.checked ? '■' : '□'}</span>
+                          <span className="min-w-0 break-words">{item.text}</span>
                         </div>
                       ))}
                     </div>
-                    <div className="mt-4 text-sm text-gray-500">
-                      체크된 항목: {safeJournal.bearMarketChecklist.filter(item => item.checked).length}개 / 전체: {safeJournal.bearMarketChecklist.length}개
+                    <div className="mt-2 font-mono text-xs tabular-nums text-stone-500">
+                      {safeJournal.bearMarketChecklist.filter(item => item.checked).length} / {safeJournal.bearMarketChecklist.length} checked
                     </div>
                   </div>
                 )}
@@ -417,34 +421,32 @@ export const PublicJournalDetail: React.FC<PublicJournalDetailProps> = ({
 
       {/* 시장 이슈 및 메모 */}
       {(journal.marketIssues || memoText) && (
-        <Card className="bg-gray-800 border-0 shadow-md rounded-lg overflow-hidden">
-          <CardHeader className="cursor-pointer bg-gray-700 p-4" onClick={() => toggleSection('memo')}>
-            <CardTitle className="flex items-center justify-between text-lg font-semibold text-white">
+        <Card className={panelClass}>
+          <CardHeader className={panelHeaderClass} onClick={() => toggleSection('memo')}>
+            <CardTitle className={panelTitleClass}>
               <div className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-blue-500" />
+                <FileText className="h-4 w-4 text-emerald-400" />
                 메모 및 이슈
               </div>
-              {expandedSections.memo ? <ChevronUp className="h-5 w-5 text-gray-400" /> : <ChevronDown className="h-5 w-5 text-gray-400" />}
+              {expandedSections.memo ? <ChevronUp className="h-4 w-4 text-stone-500" /> : <ChevronDown className="h-4 w-4 text-stone-500" />}
             </CardTitle>
           </CardHeader>
           {expandedSections.memo && (
-            <CardContent className="p-4">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <CardContent className="p-3">
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {journal.marketIssues && (
-                  <div>
-                    <h3 className="font-semibold mb-3 text-gray-300">시장 이슈</h3>
-                    <div className="whitespace-pre-wrap text-sm bg-gray-700 p-4 rounded-md text-gray-300">
-                      {journal.marketIssues}
-                    </div>
+                  <div className="min-w-0">
+                    <h3 className={`${kickerClass} mb-2`}>시장 이슈</h3>
+                    <div className={bodyPanelClass}>{journal.marketIssues}</div>
                   </div>
                 )}
 
                 {memoText && (
-                  <div>
-                    <h3 className="font-semibold mb-3 text-gray-300">투자 메모</h3>
-                    <div className="whitespace-pre-wrap text-sm bg-gray-700 p-4 rounded-md text-gray-300">
+                  <div className="min-w-0">
+                    <h3 className={`${kickerClass} mb-2`}>투자 메모</h3>
+                    <div className={bodyPanelClass}>
                       {importantTag && (
-                        <div className="text-amber-300 font-semibold mb-2">#{importantTag}</div>
+                        <div className="mb-2 font-sans text-sm font-semibold text-emerald-300">#{importantTag}</div>
                       )}
                       {memoText}
                     </div>
@@ -457,14 +459,14 @@ export const PublicJournalDetail: React.FC<PublicJournalDetailProps> = ({
       )}
 
       {/* 안내 메시지 */}
-      <Card className="bg-gray-700 border-gray-600">
-        <CardContent className="p-4">
-          <div className="flex items-center gap-2 text-blue-400 mb-2">
+      <Card className={panelClass}>
+        <CardContent className="p-3">
+          <div className="mb-1 flex items-center gap-2 text-emerald-300">
             <Eye className="h-4 w-4" />
-            <span className="font-medium">공개 일지 보기</span>
+            <span className="text-sm font-medium">공개 일지 보기</span>
           </div>
-          <p className="text-sm text-gray-400">
-            이 일지는 <strong>@{user_profile.nickname}</strong>님이 공개로 설정한 투자일지입니다. 
+          <p className="text-sm leading-6 text-stone-400">
+            이 일지는 <strong className="font-sans text-stone-300">@{user_profile.nickname}</strong>님이 공개로 설정한 투자일지입니다.
             읽기 전용으로만 볼 수 있으며, 수정이나 삭제는 불가능합니다.
           </p>
         </CardContent>
