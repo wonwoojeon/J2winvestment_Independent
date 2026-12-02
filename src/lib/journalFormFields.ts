@@ -18,7 +18,7 @@ export const journalFormTone = {
   pageShell: 'min-h-screen bg-transparent pb-28 text-stone-200 sm:pb-20',
   stickyHeader: 'border-b border-stone-800 bg-[#10110f]/95 backdrop-blur-md',
   panel: 'rounded-lg border border-stone-800 bg-[#171815] text-stone-100 shadow-none',
-  subPanel: 'min-w-0 overflow-hidden rounded-lg border border-stone-800 bg-[#171815]',
+  subPanel: 'min-w-0 rounded-lg border border-stone-800 bg-[#171815]',
   input:
     'min-h-11 rounded-md border-stone-700 bg-[#10110f] text-base text-stone-100 placeholder:text-stone-500 focus-visible:border-green-400 focus-visible:ring-green-400/20',
   readOnlyInput: 'min-h-11 rounded-md border-stone-800 bg-[#10110f] font-mono font-semibold text-green-300',

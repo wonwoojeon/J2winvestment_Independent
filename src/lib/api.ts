@@ -489,3 +489,30 @@ export async function fetchExchangeRate(): Promise<number> {
 export function calculateAssetValue(price: number, quantity: number): number {
   return price * quantity;
 }
+
+
+export interface KoreanStockSearchResult {
+  symbol: string;
+  code: string;
+  name: string;
+  market: string;
+}
+
+export async function searchKoreanStocks(query: string, signal?: AbortSignal): Promise<KoreanStockSearchResult[]> {
+  const trimmed = query.trim();
+  if (!trimmed) return [];
+  const url = new URL('/api/stock-search', window.location.origin);
+  url.searchParams.set('q', trimmed);
+  const response = await fetch(url.toString(), { signal });
+  const text = await response.text();
+  let payload: { ok?: boolean; items?: KoreanStockSearchResult[]; error?: string } = {};
+  try {
+    payload = JSON.parse(text) as typeof payload;
+  } catch {
+    throw new Error('종목 검색 응답 형식이 올바르지 않습니다.');
+  }
+  if (!response.ok || payload.ok === false) {
+    throw new Error(payload.error || '종목 검색에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+  }
+  return Array.isArray(payload.items) ? payload.items : [];
+}

@@ -4,10 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, RefreshCw, Trash2, Edit3, ChevronDown, ChevronUp, MoreVertical, Type } from 'lucide-react';
+import { Plus, RefreshCw, Trash2, Edit3, ChevronDown, ChevronUp, MoreVertical } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { InvestmentScenario } from '@/types/investment';
 import {
@@ -26,9 +25,9 @@ const statusLabels: Record<ScenarioStatus, string> = {
 };
 
 const statusStyles: Record<ScenarioStatus, string> = {
-  open: 'border-stone-600 text-stone-300 bg-stone-800/40',
-  confirmed: 'border-emerald-500/40 text-emerald-400 bg-emerald-500/10',
-  invalidated: 'border-rose-500/40 text-rose-400 bg-rose-500/10'
+  open: 'text-stone-400',
+  confirmed: 'text-emerald-300',
+  invalidated: 'text-rose-300'
 };
 
 const emptyForm = {
@@ -63,10 +62,12 @@ export const ScenarioTracker: React.FC<ScenarioTrackerProps> = ({ userId, readOn
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [showFontSettings, setShowFontSettings] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [expandedScenarios, setExpandedScenarios] = useState<Record<string, boolean>>({});
   const isReadOnly = Boolean(readOnly);
+  const fontSettingsId = React.useId();
   const [fontScale, setFontScale] = useState<number>(() => {
     if (typeof window === 'undefined') return 1;
     const saved = window.localStorage.getItem(FONT_SCALE_STORAGE_KEY);
@@ -85,16 +86,16 @@ export const ScenarioTracker: React.FC<ScenarioTrackerProps> = ({ userId, readOn
 
   const fontScalePercent = Math.round(fontScale * 100);
   const titleTextStyle = {
-    fontSize: `${(16 * fontScale).toFixed(2)}px`,
-    lineHeight: fontScale >= 1.35 ? 1.45 : 1.5
+    fontSize: `${(14 * fontScale).toFixed(2)}px`,
+    lineHeight: fontScale >= 1.35 ? 1.45 : 1.4
   };
   const metaTextStyle = {
-    fontSize: `${(13 * fontScale).toFixed(2)}px`,
-    lineHeight: 1.45
+    fontSize: `${(11 * fontScale).toFixed(2)}px`,
+    lineHeight: 1.35
   };
   const bodyTextStyle = {
-    fontSize: `${(16 * fontScale).toFixed(2)}px`,
-    lineHeight: fontScale >= 1.35 ? 1.75 : 1.65
+    fontSize: `${(13 * fontScale).toFixed(2)}px`,
+    lineHeight: fontScale >= 1.35 ? 1.65 : 1.55
   };
 
   const loadScenarios = async () => {
@@ -238,86 +239,132 @@ export const ScenarioTracker: React.FC<ScenarioTrackerProps> = ({ userId, readOn
 
   return (
     <Card className="terminal-panel border-stone-800 bg-[#0c120e]">
-      <CardHeader className="pb-3 border-b border-stone-800/50">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle className="flex items-center gap-2 break-keep text-base text-stone-100">
-            시나리오 트래커
-          </CardTitle>
-          <div className="flex flex-wrap items-center gap-2">
+      <CardHeader className="space-y-0 border-b border-stone-800/70 p-3">
+        <div className="flex flex-col gap-2 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
+          <div className="flex min-w-0 items-center gap-2">
+            <CardTitle className="break-keep text-sm font-semibold text-stone-100 sm:text-base">
+              시나리오 트래커
+            </CardTitle>
+            <span className="whitespace-nowrap text-[11px] text-stone-500">
+              총 <span className="font-mono tabular-nums text-stone-400">{scenarios.length}</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
             <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-11 w-11 shrink-0 rounded-md text-stone-400 hover:bg-emerald-950/30 hover:text-emerald-200"
+              aria-label="글자 크기 설정"
+              aria-expanded={showFontSettings}
+              aria-controls={fontSettingsId}
+              title="글자 크기 설정"
+              onClick={() => setShowFontSettings(prev => !prev)}
+            >
+              <span aria-hidden="true" className="text-sm font-semibold tracking-tight">Aa</span>
+            </Button>
+            <Button
+              type="button"
               variant="outline"
               size="sm"
-              className="border-stone-700 bg-[#101711] text-stone-300 hover:bg-[#142019] hover:text-emerald-200"
+              className="h-11 border-stone-700 bg-[#101711] px-3 text-xs text-stone-300 hover:bg-[#142019] hover:text-emerald-200"
               onClick={loadScenarios}
               disabled={loading}
             >
-              <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               새로고침
             </Button>
             {!isReadOnly && (
               <Button
+                type="button"
                 size="sm"
-                className="min-h-11 rounded-md bg-emerald-400 font-semibold text-stone-950 hover:bg-emerald-300"
+                className="h-11 rounded-md bg-emerald-400 px-3 text-xs font-semibold text-stone-950 hover:bg-emerald-300"
                 onClick={() => {
                   setShowForm(prev => !prev);
                   if (showForm) resetForm();
                 }}
               >
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-3.5 w-3.5" />
                 새 시나리오
               </Button>
             )}
           </div>
         </div>
+
+        {showFontSettings && (
+          <div
+            id={fontSettingsId}
+            className="mt-2 flex items-center gap-2 border-t border-emerald-950/70 pt-2"
+          >
+            <span className="shrink-0 text-[11px] text-stone-400">글자 크기</span>
+            <Slider
+              value={[fontScale]}
+              min={FONT_SCALE_MIN}
+              max={FONT_SCALE_MAX}
+              step={FONT_SCALE_STEP}
+              onValueChange={(value) => {
+                const next = value[0];
+                if (typeof next === 'number') {
+                  setFontScale(clampFontScale(next));
+                }
+              }}
+              aria-label="시나리오 글자 크기 조절"
+              className="h-5 min-w-0 flex-1 sm:max-w-[180px] [&_.bg-background]:bg-[#080c09] [&_.bg-primary]:bg-emerald-400 [&_.bg-secondary]:bg-stone-800 [&_.border-primary]:border-emerald-400"
+            />
+            <span className="w-10 shrink-0 text-right font-mono text-[11px] tabular-nums text-emerald-300">
+              {fontScalePercent}%
+            </span>
+          </div>
+        )}
       </CardHeader>
 
       {showForm && !isReadOnly && (
-        <CardContent className="pt-4 space-y-4 border-b border-stone-800/50">
-          <div className="space-y-2">
-            <Label className="text-stone-400 text-sm">제목</Label>
+        <CardContent className="space-y-3 border-b border-stone-800/70 p-3">
+          <div className="space-y-1">
+            <Label className="text-[11px] font-medium text-stone-400">제목</Label>
             <Input
               value={form.title}
               onChange={(e) => setForm(prev => ({ ...prev, title: e.target.value }))}
-              className="border-stone-700 bg-[#101711] text-white text-base"
+              className="h-9 border-stone-700 bg-[#101711] px-2.5 text-base text-white md:text-base"
               placeholder="핵심 시나리오 한 줄"
             />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="text-stone-400 text-sm">가정</Label>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="space-y-1">
+              <Label className="text-[11px] font-medium text-stone-400">가정</Label>
               <Textarea
                 value={form.hypothesis}
                 onChange={(e) => setForm(prev => ({ ...prev, hypothesis: e.target.value }))}
-                className="border-stone-700 bg-[#101711] text-white min-h-[120px] text-base"
+                className="min-h-[72px] border-stone-700 bg-[#101711] px-2.5 py-2 text-base text-white"
                 placeholder="핵심 가정"
               />
             </div>
-            <div className="space-y-2">
-              <Label className="text-stone-400 text-sm">트리거</Label>
+            <div className="space-y-1">
+              <Label className="text-[11px] font-medium text-stone-400">트리거</Label>
               <Textarea
                 value={form.trigger}
                 onChange={(e) => setForm(prev => ({ ...prev, trigger: e.target.value }))}
-                className="border-stone-700 bg-[#101711] text-white min-h-[120px] text-base"
+                className="min-h-[72px] border-stone-700 bg-[#101711] px-2.5 py-2 text-base text-white"
                 placeholder="확인해야 할 신호"
               />
             </div>
           </div>
-          <div className="space-y-2">
-            <Label className="text-stone-400 text-sm">무효화 조건</Label>
+          <div className="space-y-1">
+            <Label className="text-[11px] font-medium text-stone-400">무효화 조건</Label>
             <Textarea
               value={form.invalidation}
               onChange={(e) => setForm(prev => ({ ...prev, invalidation: e.target.value }))}
-              className="border-stone-700 bg-[#101711] text-white min-h-[100px] text-base"
+              className="min-h-[64px] border-stone-700 bg-[#101711] px-2.5 py-2 text-base text-white"
               placeholder="시나리오가 깨지는 조건"
             />
           </div>
-          <div className="space-y-2">
-            <Label className="text-stone-400 text-sm">상태</Label>
+          <div className="space-y-1">
+            <Label className="text-[11px] font-medium text-stone-400">상태</Label>
             <Select
               value={form.status}
               onValueChange={(value) => setForm(prev => ({ ...prev, status: value as ScenarioStatus }))}
             >
-              <SelectTrigger className="border-stone-700 bg-[#101711] text-white text-base">
+              <SelectTrigger className="h-9 border-stone-700 bg-[#101711] text-base text-white sm:max-w-[180px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -327,13 +374,19 @@ export const ScenarioTracker: React.FC<ScenarioTrackerProps> = ({ userId, readOn
               </SelectContent>
             </Select>
           </div>
-          <div className="flex items-center gap-2">
-            <Button onClick={handleSave} disabled={saving} className="bg-emerald-600 hover:bg-emerald-700">
+          <div className="flex items-center gap-2 pt-1">
+            <Button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="h-9 bg-emerald-600 px-3 text-xs hover:bg-emerald-700"
+            >
               {saving ? '저장 중...' : editingId ? '수정 완료' : '저장'}
             </Button>
             <Button
+              type="button"
               variant="outline"
-              className="border-stone-700 text-stone-300 hover:bg-stone-800"
+              className="h-9 border-stone-700 px-3 text-xs text-stone-300 hover:bg-stone-800"
               onClick={() => {
                 resetForm();
                 setShowForm(false);
@@ -345,147 +398,161 @@ export const ScenarioTracker: React.FC<ScenarioTrackerProps> = ({ userId, readOn
         </CardContent>
       )}
 
-      <CardContent className="pt-4 space-y-3">
+      <CardContent className="p-0">
         {loading ? (
-          <div className="text-stone-500 text-sm flex items-center gap-2">
-            <RefreshCw className="h-4 w-4 animate-spin" />
+          <div className="flex items-center gap-2 px-3 py-5 text-xs text-stone-500">
+            <RefreshCw className="h-3.5 w-3.5 animate-spin" />
             시나리오를 불러오는 중...
           </div>
         ) : scenarios.length === 0 ? (
-          <div className="text-stone-500 text-sm">
+          <div className="px-3 py-5 text-xs text-stone-500">
             아직 등록된 시나리오가 없습니다.
           </div>
         ) : (
-          scenarios.slice(0, 5).map((scenario) => {
-            const isExpanded = !!expandedScenarios[scenario.id];
-            return (
-              <div key={scenario.id} className="space-y-2 rounded-md border border-stone-800 bg-[#080d0a] p-3">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0 w-full">
-                    <div
-                      className={`text-stone-100 font-semibold ${
-                        isExpanded ? 'whitespace-normal break-words' : 'truncate'
-                      }`}
-                      style={titleTextStyle}
-                    >
-                      {scenario.title}
-                    </div>
-                    <div className="mt-1 text-stone-400" style={metaTextStyle}>
-                      작성일: <span className="font-mono tabular-nums text-stone-500">{formatScenarioDate(scenario.created_at)}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 flex-nowrap">
-                    <Badge variant="outline" className={`shrink-0 ${statusStyles[scenario.status]}`} style={metaTextStyle}>
-                      {statusLabels[scenario.status]}
-                    </Badge>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="shrink-0 whitespace-nowrap px-2 text-stone-400 hover:bg-emerald-950/30 hover:text-emerald-200"
-                      aria-label={isExpanded ? `${scenario.title} 접기` : `${scenario.title} 펼치기`}
-                      onClick={() => toggleScenario(scenario.id)}
-                    >
-                      {isExpanded ? (
-                        <>
-                          <ChevronUp className="h-4 w-4 sm:mr-1" />
-                          <span className="hidden sm:inline">접기</span>
-                        </>
-                      ) : (
-                        <>
-                          <ChevronDown className="h-4 w-4 sm:mr-1" />
-                          <span className="hidden sm:inline">펼치기</span>
-                        </>
-                      )}
-                    </Button>
-                  {!isReadOnly && (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="shrink-0 px-2 text-stone-400 hover:bg-emerald-950/30 hover:text-emerald-200"
-                          aria-label={`${scenario.title} 더보기`}
-                        >
-                          <MoreVertical className="h-4 w-4" />
-                          <span className="sr-only">더보기</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent
-                        align="end"
-                        className="bg-stone-900 border-stone-700 text-stone-200"
+          <div>
+            <div className="hidden grid-cols-[minmax(0,1fr)_56px_112px_auto] items-center gap-3 border-b border-stone-800/70 bg-[#0a100c] px-3 py-1.5 text-[11px] font-medium text-stone-500 sm:grid">
+              <span>시나리오</span>
+              <span>상태</span>
+              <span>작성일</span>
+              <span className="text-right">관리</span>
+            </div>
+            <div className="divide-y divide-stone-800/70">
+              {scenarios.slice(0, 5).map((scenario) => {
+                const isExpanded = !!expandedScenarios[scenario.id];
+                const detailsId = `scenario-details-${scenario.id}`;
+                const hasDetails = Boolean(scenario.hypothesis || scenario.trigger || scenario.invalidation);
+                return (
+                  <div key={scenario.id} className="group">
+                    <div className="flex flex-col gap-1.5 px-3 py-2 transition-colors group-hover:bg-emerald-950/10 sm:grid sm:grid-cols-[minmax(0,1fr)_56px_112px_auto] sm:items-center sm:gap-3 sm:py-1.5">
+                      <div
+                        className={`min-w-0 font-medium text-stone-200 ${
+                          isExpanded ? 'whitespace-normal break-words' : 'truncate'
+                        }`}
+                        style={titleTextStyle}
+                        title={scenario.title}
                       >
-                        <DropdownMenuItem
-                          onClick={() => handleEdit(scenario)}
-                          className="cursor-pointer focus:bg-stone-800"
+                        {scenario.title}
+                      </div>
+                      <div className="flex min-w-0 items-center justify-between gap-2 sm:contents">
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap ${statusStyles[scenario.status]}`}
+                          style={metaTextStyle}
                         >
-                          <Edit3 className="h-4 w-4 mr-2" />
-                          수정
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleDelete(scenario.id)}
-                          className="cursor-pointer text-rose-400 focus:text-rose-300 focus:bg-rose-500/10"
+                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
+                          {statusLabels[scenario.status]}
+                        </span>
+                        <time
+                          dateTime={scenario.created_at}
+                          className="ml-auto whitespace-nowrap font-mono tabular-nums text-stone-500 sm:ml-0"
+                          style={metaTextStyle}
                         >
-                          <Trash2 className="h-4 w-4 mr-2" />
-                          삭제
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  )}
-                </div>
-                </div>
-                {isExpanded && (
-                  <div className="space-y-2">
-                    <div className="flex justify-end">
-                      <div className="w-full space-y-2 rounded-md border border-stone-700 bg-[#101711] px-3 py-2 sm:w-[320px]">
-                        <div className="flex items-center justify-between text-xs text-stone-300">
-                          <div className="flex items-center gap-1.5">
-                            <Type className="h-3.5 w-3.5" />
-                            <span>글자 크기</span>
-                          </div>
-                          <span className="rounded-md border border-emerald-900/70 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-300">
-                            {fontScalePercent}%
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] text-stone-500">작게</span>
-                          <Slider
-                            value={[fontScale]}
-                            min={FONT_SCALE_MIN}
-                            max={FONT_SCALE_MAX}
-                            step={FONT_SCALE_STEP}
-                            onValueChange={(value) => {
-                              const next = value[0];
-                              if (typeof next === 'number') {
-                                setFontScale(clampFontScale(next));
-                              }
-                            }}
-                            aria-label="시나리오 글자 크기 조절"
-                            className="flex-1 [&_.bg-secondary]:bg-stone-800 [&_.bg-primary]:bg-emerald-400 [&_.border-primary]:border-emerald-400 [&_.bg-background]:bg-[#080c09]"
-                          />
-                          <span className="text-[11px] text-stone-500">크게</span>
+                          {formatScenarioDate(scenario.created_at)}
+                        </time>
+                        <div className="flex shrink-0 items-center gap-0.5 sm:justify-end">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-11 w-11 shrink-0 gap-1 px-0 text-[11px] text-stone-400 hover:bg-emerald-950/30 hover:text-emerald-200 sm:h-8 sm:w-auto sm:px-2"
+                            aria-label={isExpanded ? `${scenario.title} 접기` : `${scenario.title} 펼치기`}
+                            aria-expanded={isExpanded}
+                            aria-controls={detailsId}
+                            onClick={() => toggleScenario(scenario.id)}
+                          >
+                            {isExpanded ? (
+                              <>
+                                <ChevronUp className="h-3.5 w-3.5" />
+                                <span className="hidden sm:inline">접기</span>
+                              </>
+                            ) : (
+                              <>
+                                <ChevronDown className="h-3.5 w-3.5" />
+                                <span className="hidden sm:inline">펼치기</span>
+                              </>
+                            )}
+                          </Button>
+                          {!isReadOnly && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-11 w-11 shrink-0 px-0 text-stone-400 hover:bg-emerald-950/30 hover:text-emerald-200 sm:h-8 sm:w-8"
+                                  aria-label={`${scenario.title} 더보기`}
+                                >
+                                  <MoreVertical className="h-3.5 w-3.5" />
+                                  <span className="sr-only">더보기</span>
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent
+                                align="end"
+                                className="border-stone-700 bg-stone-900 text-stone-200"
+                              >
+                                <DropdownMenuItem
+                                  onClick={() => handleEdit(scenario)}
+                                  className="cursor-pointer focus:bg-stone-800"
+                                >
+                                  <Edit3 className="mr-2 h-4 w-4" />
+                                  수정
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => handleDelete(scenario.id)}
+                                  className="cursor-pointer text-rose-400 focus:bg-rose-500/10 focus:text-rose-300"
+                                >
+                                  <Trash2 className="mr-2 h-4 w-4" />
+                                  삭제
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
                         </div>
                       </div>
                     </div>
-                    {scenario.hypothesis && (
-                      <div className="text-stone-300 whitespace-pre-wrap" style={bodyTextStyle}>
-                        가정: {scenario.hypothesis}
-                      </div>
-                    )}
-                    {scenario.trigger && (
-                      <div className="text-stone-300 whitespace-pre-wrap" style={bodyTextStyle}>
-                        트리거: {scenario.trigger}
-                      </div>
-                    )}
-                    {scenario.invalidation && (
-                      <div className="text-stone-300 whitespace-pre-wrap" style={bodyTextStyle}>
-                        무효화: {scenario.invalidation}
+                    {isExpanded && (
+                      <div
+                        id={detailsId}
+                        role="region"
+                        aria-label={`${scenario.title} 상세`}
+                        className="border-t border-emerald-950/60 bg-[#090f0b] px-3 py-2.5"
+                      >
+                        {hasDetails ? (
+                          <dl className="space-y-2">
+                            {scenario.hypothesis && (
+                              <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-2">
+                                <dt className="pt-0.5 text-[11px] text-stone-500">가정</dt>
+                                <dd className="whitespace-pre-wrap break-words text-stone-300" style={bodyTextStyle}>
+                                  {scenario.hypothesis}
+                                </dd>
+                              </div>
+                            )}
+                            {scenario.trigger && (
+                              <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-2">
+                                <dt className="pt-0.5 text-[11px] text-stone-500">트리거</dt>
+                                <dd className="whitespace-pre-wrap break-words text-stone-300" style={bodyTextStyle}>
+                                  {scenario.trigger}
+                                </dd>
+                              </div>
+                            )}
+                            {scenario.invalidation && (
+                              <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-2">
+                                <dt className="pt-0.5 text-[11px] text-stone-500">무효화</dt>
+                                <dd className="whitespace-pre-wrap break-words text-stone-300" style={bodyTextStyle}>
+                                  {scenario.invalidation}
+                                </dd>
+                              </div>
+                            )}
+                          </dl>
+                        ) : (
+                          <p className="text-[11px] text-stone-500">등록된 상세 조건이 없습니다.</p>
+                        )}
                       </div>
                     )}
                   </div>
-                )}
-              </div>
-            );
-          })
+                );
+              })}
+            </div>
+          </div>
         )}
       </CardContent>
     </Card>

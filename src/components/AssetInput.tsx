@@ -3,10 +3,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { KoreanStockSearch } from '@/components/KoreanStockSearch';
 import { Plus, Minus, Calculator } from 'lucide-react';
 import { Stock } from '@/types/investment';
 import { generateId } from '@/lib/storage';
-import { fetchAssetPriceQuote } from '@/lib/api';
+import { fetchAssetPriceQuote, type KoreanStockSearchResult } from '@/lib/api';
 import { formatZeroableNumberInput, parseNumberInputValue } from '@/lib/journalFormFields';
 import {
   isAssetPriceLookupSupported,
@@ -260,6 +261,12 @@ export const AssetInput = ({
     await fetchPriceForSymbol(stock.id, normalizedSymbol);
   };
 
+  const handleKoreanStockSelect = (stock: Stock, result: KoreanStockSearchResult) => {
+    symbolSnapshotsRef.current[stock.id] = stock.symbol;
+    updateStockFields(stock.id, { symbol: result.code });
+    void handleSymbolBlur({ ...stock, symbol: result.code });
+  };
+
   return (
     <Card className="terminal-panel text-slate-100">
       <CardHeader className="flex flex-row items-center justify-between border-b border-slate-800 p-4 sm:p-5">
@@ -288,83 +295,44 @@ export const AssetInput = ({
 
           return (
             <div key={stock.id} className="rounded-lg border border-slate-800 bg-slate-900 p-3 sm:p-3">
-              <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-12">
-                <div className="col-span-2 sm:col-span-4">
-                  <Label htmlFor={symbolInputId} className="mb-1 block text-xs text-slate-400">종목명</Label>
-                  <Input
-                    id={symbolInputId}
-                    name={`${market}-${stock.id}-symbol`}
-                    autoComplete="off"
-                    placeholder={placeholder}
-                    value={stock.symbol}
-                    onChange={(e) => handleSymbolChange(stock.id, e.target.value)}
-                    onFocus={() => {
-                      symbolSnapshotsRef.current[stock.id] = stock.symbol;
-                    }}
-                    onBlur={() => {
-                      void handleSymbolBlur(stock);
-                    }}
-                    className={inputClassName}
-                  />
-                </div>
-                <div className="col-span-1 sm:col-span-2">
-                  <Label htmlFor={quantityInputId} className="mb-1 block text-xs text-slate-400">수량</Label>
-                  <Input
-                    id={quantityInputId}
-                    name={`${market}-${stock.id}-quantity`}
-                    autoComplete="off"
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    step="any"
-                    value={formatZeroableNumberInput(stock.quantity)}
-                    onChange={(e) => updateStock(stock.id, 'quantity', parseNumberInputValue(e.target.value))}
-                    className={numberInputClassName}
-                    placeholder="0"
-                  />
-                </div>
-                <div className="col-span-1 sm:col-span-3">
-                  <Label htmlFor={priceInputId} className="mb-1 block text-xs text-slate-400">가격{currency}</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      id={priceInputId}
-                      name={`${market}-${stock.id}-price`}
-                      autoComplete="off"
-                      type="number"
-                      inputMode="decimal"
-                      min="0"
-                      step="any"
-                      value={formatZeroableNumberInput(stock.price)}
-                      onChange={(e) => handlePriceChange(stock.id, e.target.value)}
-                      className={numberInputClassName}
-                      placeholder="0"
-                      aria-busy={isLoading}
-                    />
-                    <Button
-                      onClick={(e) => void fetchPrice(e, stock.id, stock.symbol)}
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={isLoading || !stock.symbol.trim() || !isLookupSupported}
-                      className={iconButtonClassName}
-                      aria-label={`${stock.symbol || '종목'} 시세 조회`}
-                      title="해당 날짜 종가 불러오기"
-                    >
-                      {isLoading ? (
-                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-500 border-t-green-400" aria-hidden="true" />
-                      ) : (
-                        <Calculator className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </Button>
+              <div className="space-y-3">
+                <div className="grid grid-cols-[minmax(0,1fr)_44px] items-end gap-3">
+                  <div className="min-w-0">
+                    <Label htmlFor={symbolInputId} className="mb-1 block text-xs text-slate-400">
+                      {market === 'kr' ? '종목 검색' : '종목명'}
+                    </Label>
+                    {market === 'kr' ? (
+                      <KoreanStockSearch
+                        id={symbolInputId}
+                        name={`${market}-${stock.id}-symbol`}
+                        value={stock.symbol}
+                        placeholder="회사명 또는 코드 (예: 삼성전자)"
+                        className={inputClassName}
+                        onValueChange={(value) => handleSymbolChange(stock.id, value)}
+                        onSelect={(result) => handleKoreanStockSelect(stock, result)}
+                        onBlur={() => {
+                          void handleSymbolBlur(stock);
+                        }}
+                      />
+                    ) : (
+                      <Input
+                        id={symbolInputId}
+                        name={`${market}-${stock.id}-symbol`}
+                        autoComplete="off"
+                        placeholder={placeholder}
+                        value={stock.symbol}
+                        onChange={(e) => handleSymbolChange(stock.id, e.target.value)}
+                        onFocus={() => {
+                          symbolSnapshotsRef.current[stock.id] = stock.symbol;
+                        }}
+                        onBlur={() => {
+                          void handleSymbolBlur(stock);
+                        }}
+                        className={inputClassName}
+                        spellCheck={false}
+                      />
+                    )}
                   </div>
-                </div>
-                <div className="col-span-1 sm:col-span-2">
-                  <Label className="mb-1 block text-xs text-slate-400">평가액</Label>
-                  <div className="flex h-11 items-center justify-end rounded-md border border-slate-800 bg-slate-950 px-2 text-right font-mono text-sm tabular-nums text-slate-100">
-                    {((stock.price || 0) * stock.quantity).toLocaleString()}
-                  </div>
-                </div>
-                <div className="col-span-1 flex justify-end sm:col-span-1">
                   <div>
                     <span className="mb-1 block text-xs text-slate-400">관리</span>
                     <Button
@@ -379,6 +347,70 @@ export const AssetInput = ({
                       <Minus className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+                  <div>
+                    <Label htmlFor={quantityInputId} className="mb-1 block text-xs text-slate-400">수량</Label>
+                    <Input
+                      id={quantityInputId}
+                      name={`${market}-${stock.id}-quantity`}
+                      autoComplete="off"
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="any"
+                      value={formatZeroableNumberInput(stock.quantity)}
+                      onChange={(e) => updateStock(stock.id, 'quantity', parseNumberInputValue(e.target.value))}
+                      className={numberInputClassName}
+                      placeholder="0"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor={priceInputId} className="mb-1 block text-xs text-slate-400">가격{currency}</Label>
+                    <div className="flex min-w-0 gap-2">
+                      <Input
+                        id={priceInputId}
+                        name={`${market}-${stock.id}-price`}
+                        autoComplete="off"
+                        type="number"
+                        inputMode="decimal"
+                        min="0"
+                        step="any"
+                        value={formatZeroableNumberInput(stock.price)}
+                        onChange={(e) => handlePriceChange(stock.id, e.target.value)}
+                        className={`${numberInputClassName} flex-1`}
+                        placeholder="0"
+                        aria-busy={isLoading}
+                      />
+                      <Button
+                        onClick={(e) => void fetchPrice(e, stock.id, stock.symbol)}
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={isLoading || !stock.symbol.trim() || !isLookupSupported}
+                        className={iconButtonClassName}
+                        aria-label={`${stock.symbol || '종목'} 시세 조회`}
+                        title="해당 날짜 종가 불러오기"
+                      >
+                        {isLoading ? (
+                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-500 border-t-green-400" aria-hidden="true" />
+                        ) : (
+                          <Calculator className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-md border border-slate-800 bg-slate-950 px-3 py-2">
+                  <span className="shrink-0 text-xs text-slate-400">평가액{currency}</span>
+                  <span
+                    className="min-w-0 truncate text-right font-mono text-sm tabular-nums text-slate-100"
+                    title={`${((stock.price || 0) * stock.quantity).toLocaleString()}${currency}`}
+                  >
+                    {((stock.price || 0) * stock.quantity).toLocaleString()}
+                  </span>
                 </div>
               </div>
               <div className="mt-2 min-h-4 text-xs" aria-live="polite" aria-atomic="true">

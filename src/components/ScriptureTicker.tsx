@@ -85,7 +85,7 @@ export function ScriptureTicker({ className = '' }: ScriptureTickerProps) {
       <div className="scripture-ticker-viewport relative flex h-11 min-w-0 flex-1 items-center overflow-hidden">
         <div
           className={`scripture-ticker-track flex w-max items-center ${isPaused ? 'scripture-ticker-paused' : ''}`}
-          style={{ animationDuration: '150s' }}
+          style={{ animationDuration: '214.285714s' }}
         >
           <VerseGroup verses={verses} />
           <VerseGroup verses={verses} ariaHidden />

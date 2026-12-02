@@ -62,6 +62,14 @@ async function mockRuntime(page: Page, authenticated = true) {
     if (url.includes('/rest/v1/investment_journals')) return json(journalRows);
     if (url.includes('/rest/v1/user_profiles')) return json({ id: 'profile-1', user_id: user.id, nickname: 'J2W', created_at: '2026-01-01', updated_at: '2026-01-01' });
     if (url.includes('/rest/v1/journal_ai_cache')) return json(null);
+    if (url.includes('/rest/v1/investment_scenarios')) return json([
+      {
+        id: 'scenario-1', user_id: user.id, title: '반도체 공급 과잉 완화 시나리오',
+        hypothesis: '재고 정상화가 이어지면 실적 기대치가 회복된다.',
+        trigger: '주간 출하량과 가격 반등을 확인한다.', invalidation: '재고가 두 분기 연속 증가하면 중단한다.',
+        status: 'open', created_at: '2026-11-16T00:00:00Z', updated_at: '2026-11-16T00:00:00Z',
+      },
+    ]);
     return json([]);
   });
 
@@ -69,6 +77,20 @@ async function mockRuntime(page: Page, authenticated = true) {
     status: 200,
     contentType: 'application/json',
     body: JSON.stringify({ items: [], generatedAt: new Date().toISOString() }),
+  }));
+
+  await page.route('**/api/stock-search**', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      ok: true,
+      query: '삼성전자',
+      items: [
+        { symbol: '005930', code: '005930', name: '삼성전자', market: 'KOSPI' },
+        { symbol: '005935', code: '005935', name: '삼성전자우', market: 'KOSPI' },
+      ],
+      provider: 'KRX',
+    }),
   }));
 
   await page.route('**/api/asset-price**', async (route) => {
@@ -203,6 +225,42 @@ for (const viewport of [
     await expect(page.getByText('글자 크기', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`journal-detail-${viewport.name}.png`), fullPage: true, animations: 'disabled' });
+    expect(runtime.errors).toEqual([]);
+  });
+}
+
+
+test('Korean stock search selects a listed company and keeps long valuations inside the row', async ({ page }, testInfo) => {
+  const runtime = await mockRuntime(page);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: '새 일지 작성', exact: true }).click();
+  const search = page.locator('input[name^="kr-"][name$="-symbol"]').first();
+  await search.fill('삼성전자');
+  await page.getByRole('option', { name: /삼성전자 005930 KOSPI/ }).click();
+  await expect(search).toHaveValue('005930');
+  await expect(page.locator('input[name^="kr-"][name$="-price"]').first()).toHaveValue('103400');
+  await page.locator('input[name^="kr-"][name$="-quantity"]').first().fill('1000000');
+  await expect(page.getByTitle('103,400,000,000 원')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('korean-stock-search-desktop.png'), fullPage: true, animations: 'disabled' });
+  expect(runtime.errors).toEqual([]);
+});
+
+for (const viewport of [
+  { name: 'desktop', width: 1440, height: 1000 },
+  { name: 'mobile', width: 375, height: 812 },
+]) {
+  test(`scenario tracker uses a compact aligned list on ${viewport.name}`, async ({ page }, testInfo) => {
+    const runtime = await mockRuntime(page);
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: '반도체 공급 과잉 완화 시나리오 펼치기' }).click();
+    await expect(page.getByText('재고 정상화가 이어지면 실적 기대치가 회복된다.')).toBeVisible();
+    await page.getByRole('button', { name: '글자 크기 설정' }).click();
+    await expect(page.getByRole('slider', { name: '시나리오 글자 크기 조절' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`scenario-tracker-${viewport.name}.png`), fullPage: true, animations: 'disabled' });
     expect(runtime.errors).toEqual([]);
   });
 }
