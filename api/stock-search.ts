@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { KRX_STOCKS_FALLBACK } from './krx-stocks-fallback.js';
 
 const KRX_DOWNLOAD_URL = 'https://kind.krx.co.kr/corpgeneral/corpList.do?method=download&searchType=13';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -105,19 +106,28 @@ const parseStockList = (html: string): StockItem[] => {
   return items;
 };
 
-const fetchStockList = async () => {
+const fetchStockList = async (): Promise<StockItem[]> => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
     const response = await fetch(KRX_DOWNLOAD_URL, {
-      headers: { Accept: 'text/html' },
+      headers: {
+        Accept: 'text/html,application/xhtml+xml',
+        'Accept-Language': 'ko-KR,ko;q=0.9',
+        Referer: 'https://kind.krx.co.kr/corpgeneral/corpList.do',
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      },
       signal: controller.signal,
     });
-    if (!response.ok) throw new Error('KRX stock list request failed');
+    if (!response.ok) throw new Error(`KRX stock list request failed: ${response.status}`);
 
     const html = new TextDecoder('euc-kr').decode(await response.arrayBuffer());
     return parseStockList(html);
+  } catch {
+    // The official file can reject data-center IPs. Keep search available with the
+    // bundled KRX snapshot while allowing the next cold start to retry the live file.
+    return [...KRX_STOCKS_FALLBACK];
   } finally {
     clearTimeout(timeout);
   }

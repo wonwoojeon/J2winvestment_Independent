@@ -195,24 +195,25 @@ test('validation, OPTIONS, and 405 responses do not call KRX', async () => {
   assert.equal(fetchCount, 0);
 });
 
-test('upstream failures return a safe Korean 502 and are not cached', async () => {
+test('upstream failures use the bundled KRX snapshot and cache the successful fallback', async () => {
   const handler = await loadHandler();
   let fetchCount = 0;
   await withFetch((async () => {
     fetchCount += 1;
-    if (fetchCount === 1) return new Response('secret upstream diagnostic', { status: 500 });
-    return krxResponse();
+    return new Response('secret upstream diagnostic', { status: 500 });
   }) as typeof fetch, async () => {
-    const errorRes = await request(handler, '/api/stock-search?q=005930');
-    assert.equal(errorRes.statusCode, 502);
-    assert.match(errorRes.body.error, /한국거래소/);
-    assert.equal(errorRes.body.error.includes('secret'), false);
-    assert.equal(errorRes.headers['Cache-Control'], 'no-store');
+    const fallbackRes = await request(handler, '/api/stock-search?q=005930');
+    assert.equal(fallbackRes.statusCode, 200);
+    assert.equal(fallbackRes.body.provider, 'KRX');
+    assert.deepEqual(fallbackRes.body.items, [
+      { symbol: '005930', code: '005930', name: '삼성전자', market: 'KOSPI' },
+    ]);
+    assert.equal(JSON.stringify(fallbackRes.body).includes('secret'), false);
 
-    const retryRes = await request(handler, '/api/stock-search?q=005930');
-    assert.equal(retryRes.statusCode, 200);
+    const cachedRes = await request(handler, '/api/stock-search?q=005930');
+    assert.equal(cachedRes.statusCode, 200);
   });
-  assert.equal(fetchCount, 2);
+  assert.equal(fetchCount, 1);
 });
 
 test('24-hour cache deduplicates concurrent requests and refreshes after expiry', async () => {
