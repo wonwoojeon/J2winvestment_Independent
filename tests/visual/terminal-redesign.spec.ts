@@ -19,7 +19,15 @@ const journalRows = [
     exchange_rate: 1400, foreign_stocks: [{ id: 'us-1', symbol: 'TSLA', quantity: 4, price: 350 }],
     domestic_stocks: [{ id: 'kr-1', symbol: '005930', quantity: 2, price: 103400 }],
     cryptocurrency: [{ id: 'crypto-1', symbol: 'BTC', quantity: 0.15, price: 91000 }],
-    cash: { krw: 3000000, usd: 1200 }, trades: 'TSLA 분할 매수', psychology_check: { fearGreedIndex: 42, vixIndex: '18.2' },
+    cash: { krw: 3000000, usd: 1200 }, trades: 'TSLA 분할 매수',
+    psychology_check: {
+      fearGreedIndex: 42, vixIndex: '18.2', gdpNow: '2.7%',
+      indicatorProvenance: {
+        fearGreedIndex: { effectiveDate: '2026-11-28', source: 'CNN' },
+        vixIndex: { effectiveDate: '2026-12-01', source: 'FRED' },
+        gdpNow: { effectiveDate: '2026-11-25', source: 'FRED' },
+      },
+    },
     bull_market_checklist: [{ id: 'bull-1', text: '계획된 가격인가?', checked: false }], bear_market_checklist: [],
     market_issues: '변동성 확대에 대비', memo: [{ text: '핵심 시나리오를 유지한다.', isImportant: true, importantTag: '원칙' }],
     plan_text: '분할 매수', execution_text: '계획대로 실행', deviation_reason: '', plan_status: 'executed',
@@ -231,6 +239,35 @@ for (const viewport of [
     expect(runtime.errors).toEqual([]);
   });
 }
+
+test('indicator provenance shows effective dates and release status on mobile', async ({ page }, testInfo) => {
+  const runtime = await mockRuntime(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/', { waitUntil: 'networkidle' });
+
+  await page.getByText('리스크 스냅샷', { exact: true }).locator('..').getByRole('button', { name: '펼치기', exact: true }).click();
+  const riskProvenance = page.getByTestId('indicator-provenance').filter({ hasText: 'CNN' });
+  await expect(riskProvenance).toContainText('CNN · 실제 기준일 2026-11-28');
+  await expect(riskProvenance).toContainText('직전 거래일');
+
+  await page.getByRole('button', { name: /일지 보기/ }).first().click();
+  await expect(page.getByRole('heading', { name: /투자일지$/ })).toBeVisible();
+  const fearGreedCard = page.getByText('Fear & Greed Index', { exact: true }).locator('..');
+  await expect(fearGreedCard.getByTestId('indicator-provenance')).toContainText('CNN · 실제 기준일 2026-11-28');
+  await expect(fearGreedCard.getByTestId('indicator-provenance')).toContainText('직전 거래일');
+
+  const vixCard = page.getByText('VIX', { exact: true }).locator('..');
+  await expect(vixCard.getByTestId('indicator-provenance')).toContainText('FRED · 실제 기준일 2026-12-01');
+  await expect(vixCard.getByTestId('indicator-provenance')).toContainText('기준일 데이터');
+
+  await page.getByRole('button', { name: '더보기', exact: true }).click();
+  const gdpCard = page.getByText('GDPNow (미국)', { exact: true }).locator('..');
+  await expect(gdpCard.getByTestId('indicator-provenance')).toContainText('FRED · 실제 기준일 2026-11-25');
+  await expect(gdpCard.getByTestId('indicator-provenance')).toContainText('이전 발표');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('indicator-provenance-mobile.png'), fullPage: true, animations: 'disabled' });
+  expect(runtime.errors).toEqual([]);
+});
 
 
 test('Korean stock search selects a listed company and keeps long valuations inside the row', async ({ page }, testInfo) => {

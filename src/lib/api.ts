@@ -1,4 +1,5 @@
 import type { AssetPriceLookupMarket } from '@/lib/assetPriceLookup';
+import type { IndicatorKey, IndicatorProvenance } from '@/types/investment';
 import { calculateWilderRsi } from './marketIndicators.ts';
 
 // 환율 및 금융 지표 정보를 가져오는 API 함수들
@@ -112,27 +113,34 @@ const fetchFredSeriesValueByDate = async (
     limit: '40',
     ...extraParams
   });
-  return getLatestNumericObservation(observations)?.value ?? null;
+  return getLatestNumericObservation(observations);
 };
 
 const formatPercent = (value: number, decimals = 2) => `${value.toFixed(decimals)}%`;
 const formatNumber = (value: number, decimals = 2) => value.toFixed(decimals);
 
-// 🔥 FRED API를 통한 M2 통화공급량 데이터 가져오기
-export async function getFredM2MoneySupply(targetDate?: string): Promise<string> {
+const fetchFredM2MoneySupply = async (date: string) => {
   try {
-    const date = targetDate || new Date().toISOString().split('T')[0];
-    const m2Value = await fetchFredSeriesValueByDate('M2SL', date, 365);
-    if (m2Value === null) {
+    const m2Observation = await fetchFredSeriesValueByDate('M2SL', date, 365);
+    if (m2Observation === null) {
       throw new Error('FRED M2 데이터 파싱 실패');
     }
 
-    const m2InTrillions = (m2Value / 1000).toFixed(1);
-    return `${m2InTrillions}조 달러`;
+    return {
+      m2MoneySupply: `${(m2Observation.value / 1000).toFixed(1)}조 달러`,
+      effectiveDate: m2Observation.date
+    };
   } catch (error) {
     console.warn('⚠️ FRED M2 데이터 가져오기 실패:', error);
-    return '';
+    return null;
   }
+};
+
+// 🔥 FRED API를 통한 M2 통화공급량 데이터 가져오기
+export async function getFredM2MoneySupply(targetDate?: string): Promise<string> {
+  const date = targetDate || new Date().toISOString().split('T')[0];
+  const result = await fetchFredM2MoneySupply(date);
+  return result?.m2MoneySupply ?? '';
 }
 
 // 신뢰 가능한 자동 출처가 없으므로 수동 입력을 위해 빈 값을 반환합니다.
@@ -146,6 +154,21 @@ const parseCnnJson = (text: string) => {
   const marker = 'Markdown Content:';
   const jsonText = text.includes(marker) ? text.split(marker).slice(1).join(marker).trim() : text.trim();
   return JSON.parse(jsonText);
+};
+
+const CNN_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+});
+
+const formatCnnEffectiveDate = (timestamp: number) => {
+  const parts = CNN_DATE_FORMATTER.formatToParts(new Date(timestamp));
+  const year = parts.find((part) => part.type === 'year')?.value;
+  const month = parts.find((part) => part.type === 'month')?.value;
+  const day = parts.find((part) => part.type === 'day')?.value;
+  return `${year}-${month}-${day}`;
 };
 
 const getHistoricalValueForDate = (data: Array<{ x?: number; y?: number }> | undefined, date: string) => {
@@ -162,12 +185,9 @@ const getHistoricalValueForDate = (data: Array<{ x?: number; y?: number }> | und
     }
   }
 
-  if (!closest) {
-    const first = data[0];
-    if (typeof first?.y === 'number') return first.y;
-  }
-
-  return closest?.value ?? null;
+  return closest
+    ? { value: closest.value, effectiveDate: formatCnnEffectiveDate(closest.time) }
+    : null;
 };
 
 const fetchCnnSentimentData = async (date: string) => {
@@ -180,10 +200,18 @@ const fetchCnnSentimentData = async (date: string) => {
 
   const fearGreedValue = getHistoricalValueForDate(data?.fear_and_greed_historical?.data, date);
   const putCallValue = getHistoricalValueForDate(data?.put_call_options?.data, date);
+  const validFearGreedValue = fearGreedValue !== null && Number.isFinite(fearGreedValue.value)
+    ? fearGreedValue
+    : null;
+  const validPutCallValue = putCallValue !== null && Number.isFinite(putCallValue.value)
+    ? putCallValue
+    : null;
 
   return {
-    fearGreedIndex: Number.isFinite(fearGreedValue) ? Math.round(fearGreedValue) : undefined,
-    putCallRatio: Number.isFinite(putCallValue) ? formatNumber(putCallValue, 2) : undefined
+    fearGreedIndex: validFearGreedValue ? Math.round(validFearGreedValue.value) : undefined,
+    fearGreedEffectiveDate: validFearGreedValue?.effectiveDate,
+    putCallRatio: validPutCallValue ? formatNumber(validPutCallValue.value, 2) : undefined,
+    putCallEffectiveDate: validPutCallValue?.effectiveDate
   };
 };
 
@@ -195,11 +223,15 @@ const fetchSp500Rsi = async (date: string, period = 14) => {
     sort_order: 'asc',
     limit: '200'
   });
-  const values = observations
-    .map((item) => parseFloat(item.value))
-    .filter((value) => !Number.isNaN(value));
+  const validObservations = observations
+    .map((item) => ({ value: parseFloat(item.value), date: item.date }))
+    .filter((item) => !Number.isNaN(item.value));
+  const latestObservation = validObservations[validObservations.length - 1];
 
-  return calculateWilderRsi(values, period);
+  return {
+    value: calculateWilderRsi(validObservations.map((item) => item.value), period),
+    effectiveDate: latestObservation?.date ?? null
+  };
 };
 
 // 암호화폐 가격 정보 가져오기 (CoinGecko API 사용)
@@ -228,6 +260,7 @@ export async function getCryptoPrices(symbols: string[]): Promise<Record<string,
 
 // 🔥 통합 심리지표 데이터 가져오기 함수 (개선됨)
 export async function fetchComprehensivePsychologyData(targetDate?: string): Promise<{
+  indicatorProvenance: Partial<Record<IndicatorKey, IndicatorProvenance>>;
   fearGreedIndex?: number;
   m2MoneySupply: string;
   marginDebt: string;
@@ -259,7 +292,7 @@ export async function fetchComprehensivePsychologyData(targetDate?: string): Pro
       sp500RsiResult
     ] = await Promise.allSettled([
       fetchCnnSentimentData(date),
-      getFredM2MoneySupply(date),
+      fetchFredM2MoneySupply(date),
       getMarginDebtData(),
       fetchFredSeriesValueByDate('VIXCLS', date),
       fetchFredSeriesValueByDate('DGS10', date),
@@ -284,34 +317,88 @@ export async function fetchComprehensivePsychologyData(targetDate?: string): Pro
       console.warn('⚠️ CNN Fear & Greed Index 가져오기 실패');
     }
 
-    const m2MoneySupply = m2Result.status === 'fulfilled' ? m2Result.value : '';
+    const m2MoneySupply = m2Result.status === 'fulfilled'
+      ? m2Result.value?.m2MoneySupply ?? ''
+      : '';
     const marginInfo = marginResult.status === 'fulfilled'
       ? marginResult.value
       : { marginDebt: '', marginRatio: '' };
 
     const vixIndex = vixResult.status === 'fulfilled' && vixResult.value !== null
-      ? formatNumber(vixResult.value, 2)
+      ? formatNumber(vixResult.value.value, 2)
       : undefined;
     const us10yYield = us10yResult.status === 'fulfilled' && us10yResult.value !== null
-      ? formatPercent(us10yResult.value, 2)
+      ? formatPercent(us10yResult.value.value, 2)
       : undefined;
     const highYieldSpread = highYieldResult.status === 'fulfilled' && highYieldResult.value !== null
-      ? formatPercent(highYieldResult.value, 2)
+      ? formatPercent(highYieldResult.value.value, 2)
       : undefined;
     const gdpNow = gdpNowResult.status === 'fulfilled' && gdpNowResult.value !== null
-      ? formatPercent(gdpNowResult.value, 2)
+      ? formatPercent(gdpNowResult.value.value, 2)
       : undefined;
     const dxyIndex = dxyResult.status === 'fulfilled'
       ? formatNumber(dxyResult.value.price, 2)
       : undefined;
     const unemploymentRate = unemploymentResult.status === 'fulfilled' && unemploymentResult.value !== null
-      ? formatPercent(unemploymentResult.value, 1)
+      ? formatPercent(unemploymentResult.value.value, 1)
       : undefined;
-    const sp500Rsi14 = sp500RsiResult.status === 'fulfilled' && sp500RsiResult.value !== null
-      ? formatNumber(sp500RsiResult.value, 1)
+    const sp500Rsi14 = sp500RsiResult.status === 'fulfilled' && sp500RsiResult.value.value !== null
+      ? formatNumber(sp500RsiResult.value.value, 1)
       : undefined;
 
+    const indicatorProvenance: Partial<Record<IndicatorKey, IndicatorProvenance>> = {};
+    if (fearGreedIndex !== undefined && cnnResult.status === 'fulfilled' && cnnResult.value.fearGreedEffectiveDate) {
+      indicatorProvenance.fearGreedIndex = {
+        effectiveDate: cnnResult.value.fearGreedEffectiveDate,
+        source: 'CNN'
+      };
+    }
+    if (putCallRatio !== undefined && cnnResult.status === 'fulfilled' && cnnResult.value.putCallEffectiveDate) {
+      indicatorProvenance.putCallRatio = {
+        effectiveDate: cnnResult.value.putCallEffectiveDate,
+        source: 'CNN'
+      };
+    }
+    if (m2MoneySupply && m2Result.status === 'fulfilled' && m2Result.value) {
+      indicatorProvenance.m2MoneySupply = {
+        effectiveDate: m2Result.value.effectiveDate,
+        source: 'FRED'
+      };
+    }
+    if (vixIndex !== undefined && vixResult.status === 'fulfilled' && vixResult.value !== null) {
+      indicatorProvenance.vixIndex = { effectiveDate: vixResult.value.date, source: 'FRED' };
+    }
+    if (us10yYield !== undefined && us10yResult.status === 'fulfilled' && us10yResult.value !== null) {
+      indicatorProvenance.us10yYield = { effectiveDate: us10yResult.value.date, source: 'FRED' };
+    }
+    if (highYieldSpread !== undefined && highYieldResult.status === 'fulfilled' && highYieldResult.value !== null) {
+      indicatorProvenance.highYieldSpread = { effectiveDate: highYieldResult.value.date, source: 'FRED' };
+    }
+    if (gdpNow !== undefined && gdpNowResult.status === 'fulfilled' && gdpNowResult.value !== null) {
+      indicatorProvenance.gdpNow = { effectiveDate: gdpNowResult.value.date, source: 'FRED' };
+    }
+    if (dxyIndex !== undefined && dxyResult.status === 'fulfilled' && dxyResult.value.effectiveDate) {
+      indicatorProvenance.dxyIndex = {
+        effectiveDate: dxyResult.value.effectiveDate,
+        source: 'Yahoo Finance'
+      };
+    }
+    if (unemploymentRate !== undefined && unemploymentResult.status === 'fulfilled' && unemploymentResult.value !== null) {
+      indicatorProvenance.unemploymentRate = { effectiveDate: unemploymentResult.value.date, source: 'FRED' };
+    }
+    if (
+      sp500Rsi14 !== undefined
+      && sp500RsiResult.status === 'fulfilled'
+      && sp500RsiResult.value.effectiveDate !== null
+    ) {
+      indicatorProvenance.sp500Rsi14 = {
+        effectiveDate: sp500RsiResult.value.effectiveDate,
+        source: 'FRED'
+      };
+    }
+
     const result = {
+      indicatorProvenance,
       fearGreedIndex,
       m2MoneySupply,
       marginDebt: marginInfo.marginDebt,
@@ -331,6 +418,7 @@ export async function fetchComprehensivePsychologyData(targetDate?: string): Pro
   } catch (error) {
     console.error('❌ 통합 심리지표 데이터 수집 실패:', error);
     return {
+      indicatorProvenance: {},
       fearGreedIndex: undefined,
       m2MoneySupply: '',
       marginDebt: '',

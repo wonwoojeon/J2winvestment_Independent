@@ -6,6 +6,7 @@ import { Wallet, PieChart, Brain, Layers, ChevronDown, ChevronUp } from 'lucide-
 import { InvestmentJournal } from '@/types/investment';
 import { formatKoreanCurrency } from '@/utils/formatters';
 import { getJournalExchangeRate } from '@/utils/exchangeRate';
+import { IndicatorProvenance } from './IndicatorProvenance';
 
 interface RiskSnapshotProps {
   journal?: InvestmentJournal | null;
@@ -151,6 +152,12 @@ export const RiskSnapshot: React.FC<RiskSnapshotProps> = ({ journal, exchangeRat
               <Badge variant="outline" className={`mt-2 text-xs ${fearGreedLabel.color}`}>
                 {fearGreedLabel.text}
               </Badge>
+              <IndicatorProvenance
+                indicatorKey="fearGreedIndex"
+                psychologyCheck={journal.psychologyCheck}
+                requestedDate={journal.date}
+                valuePresent={typeof fearGreedValue === 'number'}
+              />
             </div>
 
             <div className="rounded-md border border-stone-800 bg-[#080d0a] p-3">

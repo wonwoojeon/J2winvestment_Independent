@@ -26,9 +26,10 @@ import {
   ChevronUp,
   TrendingUp as LucideTrendingUp,
 } from 'lucide-react';
-import { InvestmentJournal, ChecklistItem, PlanStatus } from '@/types/investment';
+import { InvestmentJournal, ChecklistItem, PlanStatus, PsychologyCheck, IndicatorKey } from '@/types/investment';
 import { getDefaultChecklists } from '@/lib/storage';
 import { AssetInput } from './AssetInput';
+import { IndicatorProvenance } from './IndicatorProvenance';
 import { fetchComprehensivePsychologyData, getAccurateExchangeRate } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { buildMemoEntries, normalizeMemoEntries } from '@/utils/memo';
@@ -242,6 +243,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
       
       setFormData(prev => {
         const nextPsychology = { ...prev.psychologyCheck };
+        nextPsychology.indicatorProvenance = (psychologyData as PsychologyCheck).indicatorProvenance;
         if (typeof psychologyData.fearGreedIndex === 'number') {
           nextPsychology.fearGreedIndex = psychologyData.fearGreedIndex;
         }
@@ -365,6 +367,21 @@ export const JournalForm: React.FC<JournalFormProps> = ({
       ...prev,
       [type]: prev[type].map((item, i) => i === index ? { ...item, checked } : item)
     }));
+  };
+
+  const updatePsychologyField = (key: IndicatorKey, value: string | number | undefined) => {
+    setFormData((prev) => {
+      const indicatorProvenance = { ...prev.psychologyCheck?.indicatorProvenance };
+      delete indicatorProvenance[key];
+      return {
+        ...prev,
+        psychologyCheck: {
+          ...prev.psychologyCheck,
+          [key]: value,
+          indicatorProvenance,
+        },
+      };
+    });
   };
 
   const handleAssetChange = useCallback((type: 'foreignStocks' | 'domesticStocks' | 'cryptocurrency', stocks: InvestmentJournal['foreignStocks']) => {
@@ -586,13 +603,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                         min="0"
                         max="100"
                         value={formData.psychologyCheck?.fearGreedIndex ?? ''}
-                        onChange={(e) => setFormData(prev => ({
-                          ...prev,
-                          psychologyCheck: {
-                            ...prev.psychologyCheck,
-                            fearGreedIndex: e.target.value === '' ? undefined : Number(e.target.value)
-                          }
-                        }))}
+                        onChange={(e) => updatePsychologyField('fearGreedIndex', e.target.value === '' ? undefined : Number(e.target.value))}
                         className={[journalFormTone.input, "pl-10"].join(" ")}
                         placeholder="조회 실패 시 수동 입력"
                       />
@@ -602,65 +613,86 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                         formData.psychologyCheck.fearGreedIndex < 25 ? 'bg-blue-500' : 'bg-yellow-500'
                       }`} />
                     </div>
+                    <IndicatorProvenance
+                      indicatorKey="fearGreedIndex"
+                      psychologyCheck={formData.psychologyCheck}
+                      requestedDate={formData.date}
+                      valuePresent={typeof formData.psychologyCheck?.fearGreedIndex === 'number'}
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label className={["text-xs", journalFormTone.label].join(" ")}>VIX</Label>
                     <Input
                       value={formData.psychologyCheck?.vixIndex || ''}
-                      onChange={(e) => setFormData(prev => ({
-                        ...prev,
-                        psychologyCheck: { ...prev.psychologyCheck, vixIndex: e.target.value }
-                      }))}
+                      onChange={(e) => updatePsychologyField('vixIndex', e.target.value)}
                       className={journalFormTone.input}
                       placeholder="조회 실패 시 수동 입력"
+                    />
+                    <IndicatorProvenance
+                      indicatorKey="vixIndex"
+                      psychologyCheck={formData.psychologyCheck}
+                      requestedDate={formData.date}
+                      valuePresent={Boolean(formData.psychologyCheck?.vixIndex?.trim())}
                     />
                   </div>
                   <div className="space-y-2">
                     <Label className={["text-xs", journalFormTone.label].join(" ")}>Put/Call Ratio (Equity)</Label>
                     <Input
                       value={formData.psychologyCheck?.putCallRatio || ''}
-                      onChange={(e) => setFormData(prev => ({
-                        ...prev,
-                        psychologyCheck: { ...prev.psychologyCheck, putCallRatio: e.target.value }
-                      }))}
+                      onChange={(e) => updatePsychologyField('putCallRatio', e.target.value)}
                       className={journalFormTone.input}
                       placeholder="조회 실패 시 수동 입력"
+                    />
+                    <IndicatorProvenance
+                      indicatorKey="putCallRatio"
+                      psychologyCheck={formData.psychologyCheck}
+                      requestedDate={formData.date}
+                      valuePresent={Boolean(formData.psychologyCheck?.putCallRatio?.trim())}
                     />
                   </div>
                   <div className="space-y-2">
                     <Label className={["text-xs", journalFormTone.label].join(" ")}>S&P 500 RSI (14)</Label>
                     <Input
                       value={formData.psychologyCheck?.sp500Rsi14 || ''}
-                      onChange={(e) => setFormData(prev => ({
-                        ...prev,
-                        psychologyCheck: { ...prev.psychologyCheck, sp500Rsi14: e.target.value }
-                      }))}
+                      onChange={(e) => updatePsychologyField('sp500Rsi14', e.target.value)}
                       className={journalFormTone.input}
                       placeholder="조회 실패 시 수동 입력"
+                    />
+                    <IndicatorProvenance
+                      indicatorKey="sp500Rsi14"
+                      psychologyCheck={formData.psychologyCheck}
+                      requestedDate={formData.date}
+                      valuePresent={Boolean(formData.psychologyCheck?.sp500Rsi14?.trim())}
                     />
                   </div>
                   <div className="space-y-2">
                     <Label className={["text-xs", journalFormTone.label].join(" ")}>달러 인덱스 (DXY)</Label>
                     <Input
                       value={formData.psychologyCheck?.dxyIndex || ''}
-                      onChange={(e) => setFormData(prev => ({
-                        ...prev,
-                        psychologyCheck: { ...prev.psychologyCheck, dxyIndex: e.target.value }
-                      }))}
+                      onChange={(e) => updatePsychologyField('dxyIndex', e.target.value)}
                       className={journalFormTone.input}
                       placeholder="조회 실패 시 수동 입력"
+                    />
+                    <IndicatorProvenance
+                      indicatorKey="dxyIndex"
+                      psychologyCheck={formData.psychologyCheck}
+                      requestedDate={formData.date}
+                      valuePresent={Boolean(formData.psychologyCheck?.dxyIndex?.trim())}
                     />
                   </div>
                   <div className="space-y-2">
                     <Label className={["text-xs", journalFormTone.label].join(" ")}>미국 10년물 금리</Label>
                     <Input
                       value={formData.psychologyCheck?.us10yYield || ''}
-                      onChange={(e) => setFormData(prev => ({
-                        ...prev,
-                        psychologyCheck: { ...prev.psychologyCheck, us10yYield: e.target.value }
-                      }))}
+                      onChange={(e) => updatePsychologyField('us10yYield', e.target.value)}
                       className={journalFormTone.input}
                       placeholder="조회 실패 시 수동 입력"
+                    />
+                    <IndicatorProvenance
+                      indicatorKey="us10yYield"
+                      psychologyCheck={formData.psychologyCheck}
+                      requestedDate={formData.date}
+                      valuePresent={Boolean(formData.psychologyCheck?.us10yYield?.trim())}
                     />
                   </div>
                 </div>
@@ -684,24 +716,31 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                       <Label className={["text-xs", journalFormTone.label].join(" ")}>GDPNow (미국)</Label>
                       <Input
                         value={formData.psychologyCheck?.gdpNow || ''}
-                        onChange={(e) => setFormData(prev => ({
-                          ...prev,
-                          psychologyCheck: { ...prev.psychologyCheck, gdpNow: e.target.value }
-                        }))}
+                        onChange={(e) => updatePsychologyField('gdpNow', e.target.value)}
                         className={journalFormTone.input}
                         placeholder="조회 실패 시 수동 입력"
+                      />
+                      <IndicatorProvenance
+                        indicatorKey="gdpNow"
+                        psychologyCheck={formData.psychologyCheck}
+                        requestedDate={formData.date}
+                        periodic
+                        valuePresent={Boolean(formData.psychologyCheck?.gdpNow?.trim())}
                       />
                     </div>
                     <div className="space-y-2">
                       <Label className={["text-xs", journalFormTone.label].join(" ")}>High Yield Spread</Label>
                       <Input
                         value={formData.psychologyCheck?.highYieldSpread || ''}
-                        onChange={(e) => setFormData(prev => ({
-                          ...prev,
-                          psychologyCheck: { ...prev.psychologyCheck, highYieldSpread: e.target.value }
-                        }))}
+                        onChange={(e) => updatePsychologyField('highYieldSpread', e.target.value)}
                         className={journalFormTone.input}
                         placeholder="조회 실패 시 수동 입력"
+                      />
+                      <IndicatorProvenance
+                        indicatorKey="highYieldSpread"
+                        psychologyCheck={formData.psychologyCheck}
+                        requestedDate={formData.date}
+                        valuePresent={Boolean(formData.psychologyCheck?.highYieldSpread?.trim())}
                       />
                     </div>
                     <div className="space-y-2">
@@ -720,24 +759,32 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                       <Label className={["text-xs", journalFormTone.label].join(" ")}>실업률</Label>
                       <Input
                         value={formData.psychologyCheck?.unemploymentRate || ''}
-                        onChange={(e) => setFormData(prev => ({
-                          ...prev,
-                          psychologyCheck: { ...prev.psychologyCheck, unemploymentRate: e.target.value }
-                        }))}
+                        onChange={(e) => updatePsychologyField('unemploymentRate', e.target.value)}
                         className={journalFormTone.input}
                         placeholder="조회 실패 시 수동 입력"
+                      />
+                      <IndicatorProvenance
+                        indicatorKey="unemploymentRate"
+                        psychologyCheck={formData.psychologyCheck}
+                        requestedDate={formData.date}
+                        periodic
+                        valuePresent={Boolean(formData.psychologyCheck?.unemploymentRate?.trim())}
                       />
                     </div>
                     <div className="space-y-2">
                       <Label className={["text-xs", journalFormTone.label].join(" ")}>M2 유동성</Label>
                       <Input
                         value={formData.psychologyCheck?.m2MoneySupply || ''}
-                        onChange={(e) => setFormData(prev => ({
-                          ...prev,
-                          psychologyCheck: { ...prev.psychologyCheck, m2MoneySupply: e.target.value }
-                        }))}
+                        onChange={(e) => updatePsychologyField('m2MoneySupply', e.target.value)}
                         className={journalFormTone.input}
                         placeholder="조회 실패 시 수동 입력"
+                      />
+                      <IndicatorProvenance
+                        indicatorKey="m2MoneySupply"
+                        psychologyCheck={formData.psychologyCheck}
+                        requestedDate={formData.date}
+                        periodic
+                        valuePresent={Boolean(formData.psychologyCheck?.m2MoneySupply?.trim())}
                       />
                     </div>
                     <div className="space-y-2">

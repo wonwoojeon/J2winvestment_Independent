@@ -4,8 +4,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { ArrowLeft, Edit, TrendingUp, TrendingDown, DollarSign, CheckCircle, FileText, ChevronDown, ChevronUp, Trash2, Brain, Type } from 'lucide-react';
-import { InvestmentJournal } from '@/types/investment';
+import { InvestmentJournal, type IndicatorKey } from '@/types/investment';
 import { supabase } from '@/lib/supabase';
+import { IndicatorProvenance } from './IndicatorProvenance';
 import { getImportantMemoTag, getMemoText } from '@/utils/memo';
 import { getJournalExchangeRate } from '@/utils/exchangeRate';
 import { callOpenAiProxy } from '@/lib/llm';
@@ -352,20 +353,20 @@ export const JournalDetail = ({ journal, onBack, onEdit, onDelete, exchangeRate,
     deviated: 'border-rose-500/40 text-rose-400 bg-rose-500/10'
   };
 
-  const coreIndicators = [
-    { label: 'VIX', value: safeJournal.psychologyCheck.vixIndex },
-    { label: 'Put/Call Ratio', value: safeJournal.psychologyCheck.putCallRatio },
-    { label: 'S&P 500 RSI (14)', value: safeJournal.psychologyCheck.sp500Rsi14 },
-    { label: '달러 인덱스 (DXY)', value: safeJournal.psychologyCheck.dxyIndex },
-    { label: '미국 10년물 금리', value: safeJournal.psychologyCheck.us10yYield }
+  const coreIndicators: { label: string; value?: string; indicatorKey: IndicatorKey }[] = [
+    { label: 'VIX', value: safeJournal.psychologyCheck.vixIndex, indicatorKey: 'vixIndex' },
+    { label: 'Put/Call Ratio', value: safeJournal.psychologyCheck.putCallRatio, indicatorKey: 'putCallRatio' },
+    { label: 'S&P 500 RSI (14)', value: safeJournal.psychologyCheck.sp500Rsi14, indicatorKey: 'sp500Rsi14' },
+    { label: '달러 인덱스 (DXY)', value: safeJournal.psychologyCheck.dxyIndex, indicatorKey: 'dxyIndex' },
+    { label: '미국 10년물 금리', value: safeJournal.psychologyCheck.us10yYield, indicatorKey: 'us10yYield' }
   ];
 
-  const extraIndicators = [
-    { label: 'GDPNow (미국)', value: safeJournal.psychologyCheck.gdpNow },
-    { label: 'High Yield Spread', value: safeJournal.psychologyCheck.highYieldSpread },
+  const extraIndicators: { label: string; value?: string; indicatorKey?: IndicatorKey; periodic?: boolean }[] = [
+    { label: 'GDPNow (미국)', value: safeJournal.psychologyCheck.gdpNow, indicatorKey: 'gdpNow', periodic: true },
+    { label: 'High Yield Spread', value: safeJournal.psychologyCheck.highYieldSpread, indicatorKey: 'highYieldSpread' },
     { label: 'Fed 금리 동결 확률', value: safeJournal.psychologyCheck.fedFundsProbability },
-    { label: '실업률', value: safeJournal.psychologyCheck.unemploymentRate },
-    { label: 'M2 유동성 (미국기준)', value: safeJournal.psychologyCheck.m2MoneySupply },
+    { label: '실업률', value: safeJournal.psychologyCheck.unemploymentRate, indicatorKey: 'unemploymentRate', periodic: true },
+    { label: 'M2 유동성 (미국기준)', value: safeJournal.psychologyCheck.m2MoneySupply, indicatorKey: 'm2MoneySupply', periodic: true },
     { label: '마진 부채', value: safeJournal.psychologyCheck.marginDebt },
     { label: '신용잔고비율', value: safeJournal.psychologyCheck.marginRatio || safeJournal.psychologyCheck.confidenceLevel }
   ];
@@ -601,6 +602,12 @@ export const JournalDetail = ({ journal, onBack, onEdit, onDelete, exchangeRate,
                   ) : (
                     <div className="mt-1 text-xs font-medium text-stone-500">데이터 없음</div>
                   )}
+                  <IndicatorProvenance
+                    indicatorKey="fearGreedIndex"
+                    psychologyCheck={safeJournal.psychologyCheck}
+                    requestedDate={journal.date}
+                    valuePresent={typeof safeJournal.psychologyCheck.fearGreedIndex === 'number'}
+                  />
                 </div>
 
                 {coreIndicators.map((indicator) => (
@@ -609,6 +616,12 @@ export const JournalDetail = ({ journal, onBack, onEdit, onDelete, exchangeRate,
                     <div className={`${numberClass} mt-1 break-words text-base font-semibold text-stone-100`}>
                       {indicator.value || '-'}
                     </div>
+                    <IndicatorProvenance
+                      indicatorKey={indicator.indicatorKey}
+                      psychologyCheck={safeJournal.psychologyCheck}
+                      requestedDate={journal.date}
+                      valuePresent={Boolean(indicator.value?.trim())}
+                    />
                   </div>
                 ))}
               </div>
@@ -633,6 +646,15 @@ export const JournalDetail = ({ journal, onBack, onEdit, onDelete, exchangeRate,
                       <div className={`${numberClass} mt-1 break-words text-base font-semibold text-stone-100`}>
                         {indicator.value || '-'}
                       </div>
+                      {indicator.indicatorKey && (
+                        <IndicatorProvenance
+                          indicatorKey={indicator.indicatorKey}
+                          psychologyCheck={safeJournal.psychologyCheck}
+                          requestedDate={journal.date}
+                          periodic={indicator.periodic}
+                          valuePresent={Boolean(indicator.value?.trim())}
+                        />
+                      )}
                     </div>
                   ))}
                 </div>

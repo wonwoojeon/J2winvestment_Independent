@@ -10,7 +10,28 @@ export interface Cash {
   usd: number;
 }
 
+export type IndicatorKey =
+  | 'fearGreedIndex'
+  | 'vixIndex'
+  | 'putCallRatio'
+  | 'sp500Rsi14'
+  | 'dxyIndex'
+  | 'us10yYield'
+  | 'gdpNow'
+  | 'highYieldSpread'
+  | 'unemploymentRate'
+  | 'm2MoneySupply'
+  | 'marginDebt'
+  | 'marginRatio'
+  | 'fedFundsProbability';
+
+export interface IndicatorProvenance {
+  effectiveDate: string;
+  source: 'FRED' | 'CNN' | 'Yahoo Finance';
+}
+
 export interface PsychologyCheck {
+  indicatorProvenance?: Partial<Record<IndicatorKey, IndicatorProvenance>>;
   fearGreedIndex?: number;
   confidenceLevel?: string;
   m2MoneySupply?: string;
