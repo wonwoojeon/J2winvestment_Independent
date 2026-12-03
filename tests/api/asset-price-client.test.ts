@@ -8,7 +8,7 @@ import ts from 'typescript';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const repoRoot = path.resolve(__dirname, '../..');
-const outputPath = path.join(repoRoot, '.tmp-asset-price-client-test.mjs');
+const outputPath = path.join(repoRoot, 'src/lib/.tmp-asset-price-client-test.mjs');
 let fetchAssetPriceQuote: (symbol: string, options?: { date?: string; market?: string }) => Promise<any>;
 let fetchStockPrice: (symbol: string, options?: { date?: string; market?: string }) => Promise<number>;
 
@@ -73,6 +73,14 @@ test('detailed quote is returned and legacy fetchStockPrice still returns a numb
     () => fetchStockPrice('AAPL', { date: '2026-03-22', market: 'us' }),
   );
   assert.equal(legacy.result, 215.12);
+
+  const indexQuote = { ...quote, market: 'index', symbol: 'DXY', price: 104.25 };
+  const index = await runWithFetch(
+    new Response(JSON.stringify(indexQuote), { status: 200 }),
+    () => fetchAssetPriceQuote('DXY', { date: '2026-03-22', market: 'index' }),
+  );
+  assert.equal(index.result.price, 104.25);
+  assert.equal(new URL(index.requestedUrl).searchParams.get('market'), 'index');
 });
 
 test('client safely parses JSON, plain-text, HTML, and malformed error responses', async () => {

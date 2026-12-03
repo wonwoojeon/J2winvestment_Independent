@@ -1,4 +1,4 @@
-export type AssetPriceLookupMarket = 'us' | 'kr' | 'crypto';
+export type AssetPriceLookupMarket = 'us' | 'kr' | 'crypto' | 'index';
 
 export interface HistoricalCloseRow {
   date: string;
@@ -10,7 +10,7 @@ const usSymbolPattern = /^[A-Z][A-Z0-9]*(?:[.-][A-Z0-9]+)*$/;
 const cryptoSymbolPattern = /^[A-Z0-9]{1,15}$/;
 
 export const isAssetPriceLookupSupported = (market: AssetPriceLookupMarket): boolean =>
-  market === 'us' || market === 'kr' || market === 'crypto';
+  market === 'us' || market === 'kr' || market === 'crypto' || market === 'index';
 
 export const normalizeAssetTickerInput = (symbol: string, market: AssetPriceLookupMarket): string => {
   const upper = symbol.trim().toUpperCase();
@@ -37,6 +37,10 @@ export const normalizeAssetLookupSymbol = (
 
   if (market === 'crypto') {
     return cryptoSymbolPattern.test(normalized) ? `${normalized}-USD` : null;
+  }
+
+  if (market === 'index') {
+    return normalized === 'DXY' || normalized === 'DX-Y.NYB' ? 'DX-Y.NYB' : null;
   }
 
   if (normalized.length > 20 || !usSymbolPattern.test(normalized)) return null;

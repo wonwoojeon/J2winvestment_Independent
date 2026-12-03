@@ -173,7 +173,10 @@ test('logged-out terminal landing exposes working navigation', async ({ page }, 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(page.getByRole('heading', { name: '기록이 쌓이면 판단은 선명해집니다.' })).toBeVisible();
+  await expect(page.getByRole('main').getByText('디모데전서 6:10', { exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByText('마태복음 6:24', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Google로 시작하기' })).toBeEnabled();
+  await page.screenshot({ path: testInfo.outputPath('login-desktop.png'), fullPage: true, animations: 'disabled' });
   await page.getByRole('button', { name: '오늘의 시장분석' }).click();
   await expect(page).toHaveURL(/\/market-analysis$/);
   await expect(page.getByText('아직 게시된 시장분석이 없습니다.')).toBeVisible();

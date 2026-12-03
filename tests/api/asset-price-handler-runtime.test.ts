@@ -166,6 +166,29 @@ test('crypto BTC is normalized to the Yahoo BTC-USD chart symbol', async () => {
   assert.equal(res.body.symbol, 'BTC');
 });
 
+test('index DXY aliases use only the DX-Y.NYB Yahoo chart symbol', async () => {
+  for (const symbol of ['DXY', 'DX-Y.NYB']) {
+    let requestedUrl = '';
+    const res = await runWithFetch(async (input) => {
+      requestedUrl = String(input);
+      return asYahooResponse(yahooPayload([Date.UTC(2026, 2, 23) / 1000], [104.25]));
+    }, `/api/asset-price?symbol=${encodeURIComponent(symbol)}&date=2026-03-23&market=index`);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(new URL(requestedUrl).pathname, '/v8/finance/chart/DX-Y.NYB');
+    assert.equal(res.body.market, 'index');
+    assert.equal(res.body.price, 104.25);
+  }
+
+  let fetchCount = 0;
+  const invalidRes = await runWithFetch(async () => {
+    fetchCount += 1;
+    return asYahooResponse({});
+  }, '/api/asset-price?symbol=SPX&date=2026-03-23&market=index');
+  assert.equal(invalidRes.statusCode, 400);
+  assert.equal(fetchCount, 0);
+});
+
 test('invalid symbols fail before Yahoo and upstream errors stay safe and Korean', async () => {
   let fetchCount = 0;
   const invalidRes = await runWithFetch(async () => {

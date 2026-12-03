@@ -190,7 +190,7 @@ export const JournalDetail = ({ journal, onBack, onEdit, onDelete, exchangeRate,
     domesticStocks: journal.domesticStocks || [],
     cryptocurrency: journal.cryptocurrency || [],
     cash: journal.cash || { krw: 0, usd: 0 },
-    psychologyCheck: journal.psychologyCheck || { fearGreedIndex: 50 },
+    psychologyCheck: journal.psychologyCheck || {},
     bullMarketChecklist: journal.bullMarketChecklist || [],
     bearMarketChecklist: journal.bearMarketChecklist || []
   };
@@ -592,11 +592,15 @@ export const JournalDetail = ({ journal, onBack, onEdit, onDelete, exchangeRate,
                 <div className={`${metricClass} col-span-2 md:col-span-1`}>
                   <div className={kickerClass}>Fear &amp; Greed Index</div>
                   <div className={`${numberClass} mt-1 text-xl font-semibold`}>
-                    {safeJournal.psychologyCheck.fearGreedIndex || 50}
+                    {safeJournal.psychologyCheck.fearGreedIndex ?? '—'}
                   </div>
-                  <div className={`mt-1 text-xs font-medium ${getFearGreedClassification(safeJournal.psychologyCheck.fearGreedIndex || 50).color}`}>
-                    {getFearGreedClassification(safeJournal.psychologyCheck.fearGreedIndex || 50).text}
-                  </div>
+                  {typeof safeJournal.psychologyCheck.fearGreedIndex === 'number' ? (
+                    <div className={`mt-1 text-xs font-medium ${getFearGreedClassification(safeJournal.psychologyCheck.fearGreedIndex).color}`}>
+                      {getFearGreedClassification(safeJournal.psychologyCheck.fearGreedIndex).text}
+                    </div>
+                  ) : (
+                    <div className="mt-1 text-xs font-medium text-stone-500">데이터 없음</div>
+                  )}
                 </div>
 
                 {coreIndicators.map((indicator) => (

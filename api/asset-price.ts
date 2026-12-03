@@ -27,7 +27,7 @@ const isCalendarDate = (value: string) => {
 const querySchema = z.object({
   symbol: z.string().trim().min(1),
   date: z.string().refine(isCalendarDate, '날짜는 YYYY-MM-DD 형식이어야 합니다.').optional(),
-  market: z.enum(['us', 'kr', 'crypto']).optional().default('us'),
+  market: z.enum(['us', 'kr', 'crypto', 'index']).optional().default('us'),
 });
 
 type RequestLike = {

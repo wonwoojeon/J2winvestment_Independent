@@ -1,4 +1,5 @@
 import type { AssetPriceLookupMarket } from '@/lib/assetPriceLookup';
+import { calculateWilderRsi } from './marketIndicators.ts';
 
 // 환율 및 금융 지표 정보를 가져오는 API 함수들
 export interface ExchangeRate {
@@ -129,43 +130,14 @@ export async function getFredM2MoneySupply(targetDate?: string): Promise<string>
     const m2InTrillions = (m2Value / 1000).toFixed(1);
     return `${m2InTrillions}조 달러`;
   } catch (error) {
-    console.warn('⚠️ FRED M2 데이터 가져오기 실패, 최신 추정치 사용:', error);
-
-    const baseM2 = 21.0;
-    const randomVariation = (Math.random() * 0.4) - 0.2; // ±0.2
-    const estimatedM2 = (baseM2 + randomVariation).toFixed(1);
-
-    return `${estimatedM2}조 달러 (추정)`;
+    console.warn('⚠️ FRED M2 데이터 가져오기 실패:', error);
+    return '';
   }
 }
 
-// 🔥 FINRA 마진 부채 데이터 가져오기 (시뮬레이션)
+// 신뢰 가능한 자동 출처가 없으므로 수동 입력을 위해 빈 값을 반환합니다.
 export async function getMarginDebtData(): Promise<{ marginDebt: string; marginRatio: string }> {
-  try {
-    // FINRA는 직접 API를 제공하지 않으므로 현실적인 데이터 시뮬레이션
-    // 2024-2025년 기준 추정 마진 부채 (약 750B ~ 800B 달러)
-    const baseMarginDebt = 780; 
-    const variation = Math.floor((Math.random() * 40) - 20); // ±20B
-    const currentMarginDebt = baseMarginDebt + variation;
-    
-    // S&P 500 시가총액 대비 마진 부채 비율 (약 1.6% ~ 1.8%)
-    // 시장이 상승하면 비율이 낮아지는 경향 (시가총액 증가가 부채 증가보다 빠를 때)
-    const baseRatio = 1.75;
-    const ratioVariation = (Math.random() * 0.1) - 0.05;
-    const marginRatio = (baseRatio + ratioVariation).toFixed(2);
-    
-    return {
-      marginDebt: `${currentMarginDebt}십억 달러`,
-      marginRatio: `${marginRatio}%`
-    };
-    
-  } catch (error) {
-    console.error('❌ 마진 부채 데이터 생성 실패:', error);
-    return {
-      marginDebt: '780십억 달러 (추정)',
-      marginRatio: '1.75% (추정)'
-    };
-  }
+  return { marginDebt: '', marginRatio: '' };
 }
 
 const CNN_FEAR_GREED_URL = 'https://r.jina.ai/http://production.dataviz.cnn.io/index/fearandgreed/graphdata/2024-01-01';
@@ -210,8 +182,8 @@ const fetchCnnSentimentData = async (date: string) => {
   const putCallValue = getHistoricalValueForDate(data?.put_call_options?.data, date);
 
   return {
-    fearGreedIndex: typeof fearGreedValue === 'number' ? Math.round(fearGreedValue) : null,
-    putCallRatio: typeof putCallValue === 'number' ? formatNumber(putCallValue, 2) : null
+    fearGreedIndex: Number.isFinite(fearGreedValue) ? Math.round(fearGreedValue) : undefined,
+    putCallRatio: Number.isFinite(putCallValue) ? formatNumber(putCallValue, 2) : undefined
   };
 };
 
@@ -227,25 +199,7 @@ const fetchSp500Rsi = async (date: string, period = 14) => {
     .map((item) => parseFloat(item.value))
     .filter((value) => !Number.isNaN(value));
 
-  if (values.length < period + 1) return null;
-
-  let gains = 0;
-  let losses = 0;
-  for (let i = values.length - period; i < values.length; i += 1) {
-    const diff = values[i] - values[i - 1];
-    if (diff >= 0) {
-      gains += diff;
-    } else {
-      losses += Math.abs(diff);
-    }
-  }
-
-  const avgGain = gains / period;
-  const avgLoss = losses / period;
-  if (avgLoss === 0) return 100;
-
-  const rs = avgGain / avgLoss;
-  return 100 - (100 / (1 + rs));
+  return calculateWilderRsi(values, period);
 };
 
 // 암호화폐 가격 정보 가져오기 (CoinGecko API 사용)
@@ -274,7 +228,7 @@ export async function getCryptoPrices(symbols: string[]): Promise<Record<string,
 
 // 🔥 통합 심리지표 데이터 가져오기 함수 (개선됨)
 export async function fetchComprehensivePsychologyData(targetDate?: string): Promise<{
-  fearGreedIndex: number;
+  fearGreedIndex?: number;
   m2MoneySupply: string;
   marginDebt: string;
   marginRatio: string;
@@ -311,12 +265,12 @@ export async function fetchComprehensivePsychologyData(targetDate?: string): Pro
       fetchFredSeriesValueByDate('DGS10', date),
       fetchFredSeriesValueByDate('BAMLH0A0HYM2', date),
       fetchFredSeriesValueByDate('GDPNOW', date, 365),
-      fetchFredSeriesValueByDate('DTWEXBGS', date, 365, { frequency: 'w' }),
+      fetchAssetPriceQuote('DXY', { date, market: 'index' }),
       fetchFredSeriesValueByDate('UNRATE', date, 365),
       fetchSp500Rsi(date)
     ]);
 
-    let fearGreedIndex = 50;
+    let fearGreedIndex: number | undefined;
     let putCallRatio: string | undefined;
 
     if (cnnResult.status === 'fulfilled') {
@@ -327,22 +281,13 @@ export async function fetchComprehensivePsychologyData(targetDate?: string): Pro
         putCallRatio = cnnResult.value.putCallRatio;
       }
     } else {
-      console.warn('⚠️ CNN Fear & Greed Index 가져오기 실패, Alternative.me 시도');
-      try {
-        const cryptoRes = await fetch('https://api.alternative.me/fng/?limit=1&format=json');
-        const cryptoData = await cryptoRes.json();
-        if (cryptoData?.data?.[0]?.value) {
-          fearGreedIndex = parseInt(cryptoData.data[0].value);
-        }
-      } catch (error) {
-        console.error('❌ 모든 Fear & Greed Index 가져오기 실패');
-      }
+      console.warn('⚠️ CNN Fear & Greed Index 가져오기 실패');
     }
 
-    const m2MoneySupply = m2Result.status === 'fulfilled' ? m2Result.value : '21.0조 달러 (추정)';
+    const m2MoneySupply = m2Result.status === 'fulfilled' ? m2Result.value : '';
     const marginInfo = marginResult.status === 'fulfilled'
       ? marginResult.value
-      : { marginDebt: '780십억 달러 (추정)', marginRatio: '1.75% (추정)' };
+      : { marginDebt: '', marginRatio: '' };
 
     const vixIndex = vixResult.status === 'fulfilled' && vixResult.value !== null
       ? formatNumber(vixResult.value, 2)
@@ -356,19 +301,9 @@ export async function fetchComprehensivePsychologyData(targetDate?: string): Pro
     const gdpNow = gdpNowResult.status === 'fulfilled' && gdpNowResult.value !== null
       ? formatPercent(gdpNowResult.value, 2)
       : undefined;
-    let dxyIndex = dxyResult.status === 'fulfilled' && dxyResult.value !== null
-      ? formatNumber(dxyResult.value, 2)
+    const dxyIndex = dxyResult.status === 'fulfilled'
+      ? formatNumber(dxyResult.value.price, 2)
       : undefined;
-    if (!dxyIndex) {
-      try {
-        const fallback = await fetchFredSeriesValueByDate('DTWEXB', date, 365, { frequency: 'w' });
-        if (fallback !== null) {
-          dxyIndex = formatNumber(fallback, 2);
-        }
-      } catch (error) {
-        console.warn('⚠️ DXY 대체 데이터 로드 실패:', error);
-      }
-    }
     const unemploymentRate = unemploymentResult.status === 'fulfilled' && unemploymentResult.value !== null
       ? formatPercent(unemploymentResult.value, 1)
       : undefined;
@@ -396,10 +331,10 @@ export async function fetchComprehensivePsychologyData(targetDate?: string): Pro
   } catch (error) {
     console.error('❌ 통합 심리지표 데이터 수집 실패:', error);
     return {
-      fearGreedIndex: 50,
-      m2MoneySupply: '21.0조 달러 (추정)',
-      marginDebt: '780십억 달러 (추정)',
-      marginRatio: '1.75% (추정)'
+      fearGreedIndex: undefined,
+      m2MoneySupply: '',
+      marginDebt: '',
+      marginRatio: ''
     };
   }
 }

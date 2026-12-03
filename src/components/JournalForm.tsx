@@ -68,7 +68,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
     cryptocurrency: initialData?.cryptocurrency || inheritedPortfolio.cryptocurrency,
     trades: initialData?.trades || '',
     psychologyCheck: initialData?.psychologyCheck || {
-      fearGreedIndex: 50,
+      fearGreedIndex: undefined,
       confidenceLevel: '',
       m2MoneySupply: '',
       marginDebt: '',
@@ -242,11 +242,15 @@ export const JournalForm: React.FC<JournalFormProps> = ({
       
       setFormData(prev => {
         const nextPsychology = { ...prev.psychologyCheck };
-        nextPsychology.fearGreedIndex = psychologyData.fearGreedIndex;
-        nextPsychology.m2MoneySupply = psychologyData.m2MoneySupply;
-        nextPsychology.marginDebt = psychologyData.marginDebt;
-        nextPsychology.marginRatio = psychologyData.marginRatio;
-        nextPsychology.confidenceLevel = psychologyData.marginRatio; // 호환성 유지
+        if (typeof psychologyData.fearGreedIndex === 'number') {
+          nextPsychology.fearGreedIndex = psychologyData.fearGreedIndex;
+        }
+        if (psychologyData.m2MoneySupply) nextPsychology.m2MoneySupply = psychologyData.m2MoneySupply;
+        if (psychologyData.marginDebt) nextPsychology.marginDebt = psychologyData.marginDebt;
+        if (psychologyData.marginRatio) {
+          nextPsychology.marginRatio = psychologyData.marginRatio;
+          nextPsychology.confidenceLevel = psychologyData.marginRatio; // 호환성 유지
+        }
 
         if (psychologyData.vixIndex) nextPsychology.vixIndex = psychologyData.vixIndex;
         if (psychologyData.putCallRatio) nextPsychology.putCallRatio = psychologyData.putCallRatio;
@@ -267,12 +271,14 @@ export const JournalForm: React.FC<JournalFormProps> = ({
 
       if (!options?.silent) {
         const lines = [
-          `Fear & Greed: ${psychologyData.fearGreedIndex}`,
+          typeof psychologyData.fearGreedIndex === 'number' ? `Fear & Greed: ${psychologyData.fearGreedIndex}` : null,
           psychologyData.vixIndex ? `VIX: ${psychologyData.vixIndex}` : null,
           psychologyData.putCallRatio ? `Put/Call: ${psychologyData.putCallRatio}` : null,
           psychologyData.us10yYield ? `미국 10Y: ${psychologyData.us10yYield}` : null
         ].filter(Boolean);
-        alert(`심리지표가 업데이트되었습니다!\n\n${lines.join('\n')}`);
+        alert(lines.length > 0
+          ? `심리지표가 업데이트되었습니다!\n\n${lines.join('\n')}`
+          : '조회 가능한 심리지표가 없습니다. 수동으로 입력해 주세요.');
       }
     } catch (error) {
       console.error('❌ 심리지표 fetch 실패:', error);
@@ -548,11 +554,14 @@ export const JournalForm: React.FC<JournalFormProps> = ({
 
           {/* 3. 시장 심리 분석 섹션 */}
           <section className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className={["text-lg font-semibold flex items-center gap-2", journalFormTone.sectionTitle].join(" ")}>
-                <Brain className="h-5 w-5 text-purple-500" />
-                시장 심리 분석
-              </h2>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 className={["text-lg font-semibold flex items-center gap-2", journalFormTone.sectionTitle].join(" ")}>
+                  <Brain className="h-5 w-5 text-purple-500" />
+                  시장 심리 분석
+                </h2>
+                <p className="mt-1 text-xs text-stone-400">FRED · CNN · Yahoo Finance / 기준일 {formData.date}</p>
+              </div>
               <Button
                 type="button"
                 onClick={() => void fetchPsychologyIndicators()}
@@ -576,16 +585,21 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                         type="number"
                         min="0"
                         max="100"
-                        value={formData.psychologyCheck?.fearGreedIndex || 50}
+                        value={formData.psychologyCheck?.fearGreedIndex ?? ''}
                         onChange={(e) => setFormData(prev => ({
                           ...prev,
-                          psychologyCheck: { ...prev.psychologyCheck, fearGreedIndex: Number(e.target.value) }
+                          psychologyCheck: {
+                            ...prev.psychologyCheck,
+                            fearGreedIndex: e.target.value === '' ? undefined : Number(e.target.value)
+                          }
                         }))}
                         className={[journalFormTone.input, "pl-10"].join(" ")}
+                        placeholder="조회 실패 시 수동 입력"
                       />
                       <div className={`absolute left-3 top-2.5 h-3 w-3 rounded-full ${
-                        (formData.psychologyCheck?.fearGreedIndex || 50) > 75 ? 'bg-red-500' : 
-                        (formData.psychologyCheck?.fearGreedIndex || 50) < 25 ? 'bg-blue-500' : 'bg-yellow-500'
+                        typeof formData.psychologyCheck?.fearGreedIndex !== 'number' ? 'bg-stone-500' :
+                        formData.psychologyCheck.fearGreedIndex > 75 ? 'bg-red-500' :
+                        formData.psychologyCheck.fearGreedIndex < 25 ? 'bg-blue-500' : 'bg-yellow-500'
                       }`} />
                     </div>
                   </div>
@@ -598,7 +612,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                         psychologyCheck: { ...prev.psychologyCheck, vixIndex: e.target.value }
                       }))}
                       className={journalFormTone.input}
-                      placeholder="자동 입력됨"
+                      placeholder="조회 실패 시 수동 입력"
                     />
                   </div>
                   <div className="space-y-2">
@@ -610,7 +624,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                         psychologyCheck: { ...prev.psychologyCheck, putCallRatio: e.target.value }
                       }))}
                       className={journalFormTone.input}
-                      placeholder="자동 입력됨"
+                      placeholder="조회 실패 시 수동 입력"
                     />
                   </div>
                   <div className="space-y-2">
@@ -622,7 +636,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                         psychologyCheck: { ...prev.psychologyCheck, sp500Rsi14: e.target.value }
                       }))}
                       className={journalFormTone.input}
-                      placeholder="자동 입력됨"
+                      placeholder="조회 실패 시 수동 입력"
                     />
                   </div>
                   <div className="space-y-2">
@@ -634,7 +648,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                         psychologyCheck: { ...prev.psychologyCheck, dxyIndex: e.target.value }
                       }))}
                       className={journalFormTone.input}
-                      placeholder="자동 입력됨"
+                      placeholder="조회 실패 시 수동 입력"
                     />
                   </div>
                   <div className="space-y-2">
@@ -646,7 +660,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                         psychologyCheck: { ...prev.psychologyCheck, us10yYield: e.target.value }
                       }))}
                       className={journalFormTone.input}
-                      placeholder="자동 입력됨"
+                      placeholder="조회 실패 시 수동 입력"
                     />
                   </div>
                 </div>
@@ -675,7 +689,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                           psychologyCheck: { ...prev.psychologyCheck, gdpNow: e.target.value }
                         }))}
                         className={journalFormTone.input}
-                        placeholder="자동 입력됨"
+                        placeholder="조회 실패 시 수동 입력"
                       />
                     </div>
                     <div className="space-y-2">
@@ -687,7 +701,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                           psychologyCheck: { ...prev.psychologyCheck, highYieldSpread: e.target.value }
                         }))}
                         className={journalFormTone.input}
-                        placeholder="자동 입력됨"
+                        placeholder="조회 실패 시 수동 입력"
                       />
                     </div>
                     <div className="space-y-2">
@@ -711,7 +725,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                           psychologyCheck: { ...prev.psychologyCheck, unemploymentRate: e.target.value }
                         }))}
                         className={journalFormTone.input}
-                        placeholder="자동 입력됨"
+                        placeholder="조회 실패 시 수동 입력"
                       />
                     </div>
                     <div className="space-y-2">
@@ -723,7 +737,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                           psychologyCheck: { ...prev.psychologyCheck, m2MoneySupply: e.target.value }
                         }))}
                         className={journalFormTone.input}
-                        placeholder="자동 입력됨"
+                        placeholder="조회 실패 시 수동 입력"
                       />
                     </div>
                     <div className="space-y-2">
@@ -735,7 +749,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                           psychologyCheck: { ...prev.psychologyCheck, marginDebt: e.target.value }
                         }))}
                         className={journalFormTone.input}
-                        placeholder="자동 입력됨"
+                        placeholder="자동 조회 없음 · 수동 입력"
                       />
                     </div>
                     <div className="space-y-2">
@@ -747,7 +761,7 @@ export const JournalForm: React.FC<JournalFormProps> = ({
                           psychologyCheck: { ...prev.psychologyCheck, marginRatio: e.target.value }
                         }))}
                         className={journalFormTone.input}
-                        placeholder="자동 입력됨"
+                        placeholder="자동 조회 없음 · 수동 입력"
                       />
                     </div>
                   </div>

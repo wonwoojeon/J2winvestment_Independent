@@ -257,7 +257,7 @@ const computeAssetSnapshot = (journal: InvestmentJournal | null, exchangeRate: n
 
 const deriveStance = (journal: InvestmentJournal | null, exchangeRate: number): StanceInfo | null => {
   if (!journal) return null;
-  const fg = journal.psychologyCheck?.fearGreedIndex ?? 50;
+  const fg = journal.psychologyCheck?.fearGreedIndex;
   const vix = journal.psychologyCheck?.vixIndex ? Number(journal.psychologyCheck?.vixIndex) : null;
   const { cash, total, concentration } = computeAssetSnapshot(journal, exchangeRate);
   const cashRatio = total > 0 ? (cash / total) * 100 : 0;
@@ -450,7 +450,7 @@ function Index() {
         cash: journal.cash || { krw: 0, usd: 0 },
         cryptocurrency: Array.isArray(journal.cryptocurrency) ? journal.cryptocurrency : [],
         trades: journal.trades || '',
-        psychologyCheck: journal.psychology_check || { fearGreedIndex: 50 },
+        psychologyCheck: journal.psychology_check || {},
         bullMarketChecklist: Array.isArray(journal.bull_market_checklist) ? journal.bull_market_checklist : [],
         bearMarketChecklist: Array.isArray(journal.bear_market_checklist) ? journal.bear_market_checklist : [],
         marketIssues: journal.market_issues || '',
@@ -1100,10 +1100,17 @@ function Index() {
             <h1 className="max-w-xl text-balance font-display text-3xl font-bold leading-tight text-stone-100 sm:text-4xl">
               기록이 쌓이면<br />판단은 선명해집니다.
             </h1>
-            <p className="mt-6 max-w-lg text-pretty text-base leading-7 text-stone-400 sm:text-lg">
-              자산과 매매, 시장 심리, 실행 복기를 하나의 비공개 투자 터미널에서 관리하세요.
-            </p>
-            <div className="mt-8 max-w-lg border-y border-stone-800 py-4 font-mono text-sm text-stone-400">
+            <div className="mt-6 max-w-xl space-y-4 border-y border-stone-800 py-5">
+              <blockquote className="text-pretty text-base leading-7 text-stone-300">
+                <p>돈을 사랑함이 일만 악의 뿌리가 되나니 이것을 탐내는 자들이 미혹을 받아 믿음에서 떠나 많은 근심으로써 자기를 찔렀도다</p>
+                <cite className="mt-1 block font-mono text-xs not-italic text-green-400">디모데전서 6:10</cite>
+              </blockquote>
+              <blockquote className="text-pretty text-base leading-7 text-stone-300">
+                <p>한 사람이 두 주인을 섬기지 못할 것이니 혹 이를 미워하고 저를 사랑하거나 혹 이를 중히 여기고 저를 경히 여길 것이라 너희가 하나님과 재물을 겸하여 섬기지 못하느니라</p>
+                <cite className="mt-1 block font-mono text-xs not-italic text-green-400">마태복음 6:24</cite>
+              </blockquote>
+            </div>
+            <div className="mt-6 max-w-lg font-mono text-sm text-stone-400">
               <span className="mr-3 text-green-400">$</span>j2w journal --record --reflect
             </div>
           </section>

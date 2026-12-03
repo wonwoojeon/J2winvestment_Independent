@@ -11,7 +11,7 @@ export interface Cash {
 }
 
 export interface PsychologyCheck {
-  fearGreedIndex: number;
+  fearGreedIndex?: number;
   confidenceLevel?: string;
   m2MoneySupply?: string;
   marginDebt?: string; // 🔥 신용잔고(마진 부채) 추가

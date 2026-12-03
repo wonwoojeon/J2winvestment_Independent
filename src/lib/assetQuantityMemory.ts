@@ -1,7 +1,7 @@
 import type { InvestmentJournal, Stock } from '../types/investment';
 import { normalizeAssetTickerInput, type AssetPriceLookupMarket } from './assetPriceLookup.ts';
 
-export type AssetQuantityMemory = Record<AssetPriceLookupMarket, Record<string, number>>;
+export type AssetQuantityMemory = Record<Exclude<AssetPriceLookupMarket, 'index'>, Record<string, number>>;
 
 export type InheritedPortfolio = Pick<
   InvestmentJournal,

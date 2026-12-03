@@ -16,15 +16,20 @@ test('normalizeAssetLookupSymbol maps each market to Yahoo chart symbols', () =>
   assert.equal(normalizeAssetLookupSymbol('005930', 'kr'), '005930.KS');
   assert.equal(normalizeAssetLookupSymbol('BTC', 'crypto'), 'BTC-USD');
   assert.equal(normalizeAssetLookupSymbol('btc-usd', 'crypto'), 'BTC-USD');
+  assert.equal(normalizeAssetLookupSymbol('DXY', 'index'), 'DX-Y.NYB');
+  assert.equal(normalizeAssetLookupSymbol(' dx-y.nyb ', 'index'), 'DX-Y.NYB');
   assert.equal(normalizeAssetTickerInput('btc-usd', 'crypto'), 'BTC');
 });
 
 test('Korean symbols try KOSDAQ only after KOSPI and invalid symbols are rejected', () => {
   assert.deepEqual(getAssetLookupSymbols('005930', 'kr'), ['005930.KS', '005930.KQ']);
   assert.deepEqual(getAssetLookupSymbols('BTC', 'crypto'), ['BTC-USD']);
+  assert.deepEqual(getAssetLookupSymbols('DXY', 'index'), ['DX-Y.NYB']);
   assert.equal(normalizeAssetLookupSymbol('930', 'kr'), null);
   assert.equal(normalizeAssetLookupSymbol('AAPL;DROP', 'us'), null);
   assert.equal(normalizeAssetLookupSymbol('', 'crypto'), null);
+  assert.equal(normalizeAssetLookupSymbol('SPX', 'index'), null);
+  assert.equal(normalizeAssetLookupSymbol('DXY;DROP', 'index'), null);
 });
 
 test('selectHistoricalCloseOnOrBeforeDate falls back to the latest available prior trading day', () => {

@@ -16,7 +16,8 @@ interface RiskSnapshotProps {
 
 const formatPercent = (value: number) => `${value.toFixed(1)}%`;
 
-const getFearGreedLabel = (value: number) => {
+const getFearGreedLabel = (value: number | undefined) => {
+  if (value === undefined) return { text: '데이터 없음', color: 'text-stone-400' };
   if (value >= 75) return { text: '극탐욕', color: 'text-rose-400' };
   if (value >= 55) return { text: '탐욕', color: 'text-emerald-400' };
   if (value >= 45) return { text: '중립', color: 'text-stone-400' };
@@ -75,7 +76,7 @@ export const RiskSnapshot: React.FC<RiskSnapshotProps> = ({ journal, exchangeRat
   const topBucket = buckets.reduce((max, item) => (item.value > max.value ? item : max), buckets[0]);
   const concentration = totalAssets > 0 ? (topBucket.value / totalAssets) * 100 : 0;
 
-  const fearGreedValue = journal.psychologyCheck?.fearGreedIndex ?? 50;
+  const fearGreedValue = journal.psychologyCheck?.fearGreedIndex;
   const fearGreedLabel = getFearGreedLabel(fearGreedValue);
   const dxyValue = String(journal.psychologyCheck?.dxyIndex || '').trim();
   const us10yValue = String(journal.psychologyCheck?.us10yYield || '').trim();
@@ -145,7 +146,7 @@ export const RiskSnapshot: React.FC<RiskSnapshotProps> = ({ journal, exchangeRat
                 Fear &amp; Greed
               </div>
               <div className="mt-2 font-mono text-lg font-semibold tabular-nums text-emerald-300">
-                {fearGreedValue}
+                {fearGreedValue ?? '—'}
               </div>
               <Badge variant="outline" className={`mt-2 text-xs ${fearGreedLabel.color}`}>
                 {fearGreedLabel.text}

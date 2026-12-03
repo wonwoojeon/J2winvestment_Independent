@@ -29,7 +29,7 @@ const mapJournal = (item: any): InvestmentJournal => ({
   cash: item.cash || { krw: 0, usd: 0 },
   cryptocurrency: item.cryptocurrency || [],
   trades: item.trades || '',
-  psychologyCheck: item.psychology_check || { fearGreedIndex: 50 },
+  psychologyCheck: item.psychology_check || {},
   bullMarketChecklist: item.bull_market_checklist || [],
   bearMarketChecklist: item.bear_market_checklist || [],
   marketIssues: item.market_issues || '',
